@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Знання Львова — Вулиці, райони, мікрорайони та місця</title>
-  <meta name="description" content="Інтерактивна гра-тренажер у стилі Seterra для вивчення Львова: усі 1291 вулиця міста, 6 районів, 40 мікрорайонів та 36 визначних місць.">
+  <title>Знання України — Інтерактивний тренажер міст у стилі Seterra</title>
+  <meta name="description" content="Оберіть область, місто та вивчайте вулиці, райони, мікрорайони й визначні місця України на інтерактивній карті.">
 
   <!-- Leaflet Map Library -->
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
@@ -16,6 +16,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
   <link rel="stylesheet" href="styles.css">
+  <script defer src="data/ukraine_registry.js"></script>
   <script defer src="streets_data.js"></script>
   <script defer src="data/districts.js"></script>
   <script defer src="data/microdistricts.js"></script>
@@ -23,14 +24,82 @@
   <script defer src="app.js"></script>
 </head>
 <body>
-  <div class="app-shell">
+  <!-- Landing Hub View: Oblast -> City selector -->
+  <section class="hub-view" id="hub-view" aria-label="Вибір області та міста">
+    <header class="hub-header">
+      <div class="hub-header-inner">
+        <div class="brand">
+          <span class="brand-badge" aria-hidden="true">🇺🇦</span>
+          <div class="brand-text">
+            <h1>Знання України</h1>
+            <span class="brand-sub">Інтерактивний тренажер міст у стилі Seterra</span>
+          </div>
+        </div>
+        <button type="button" id="btn-hub-theme" class="icon-btn" title="Світла / темна тема" aria-label="Змінити тему">
+          ◐ <span class="btn-label">Тема</span>
+        </button>
+      </div>
+    </header>
+
+    <div class="hub-container">
+      <div class="hub-hero">
+        <div class="hub-hero-text">
+          <span class="hub-kicker" id="hub-kicker">Крок 1 із 2 • Оберіть регіон</span>
+          <h2 id="hub-title">Оберіть область України</h2>
+          <p id="hub-subtitle">Спочатку оберіть область, потім місто — і переходьте до інтерактивної карти з вулицями, районами, мікрорайонами та визначними місцями.</p>
+        </div>
+        <div class="hub-hero-stats">
+          <div class="hero-stat">
+            <strong>26</strong>
+            <span>регіонів</span>
+          </div>
+          <div class="hero-stat hero-stat-ready">
+            <strong>1</strong>
+            <span>повністю готово</span>
+          </div>
+        </div>
+      </div>
+
+      <nav class="hub-breadcrumb" aria-label="Навігація">
+        <button type="button" class="crumb-btn active" id="crumb-ukraine">🇺🇦 Україна</button>
+        <span class="crumb-sep" id="crumb-sep" hidden>›</span>
+        <span class="crumb-current" id="crumb-oblast" hidden></span>
+      </nav>
+
+      <div class="hub-toolbar" id="hub-toolbar">
+        <input type="search" id="hub-search" class="search-input hub-search" placeholder="Пошук області або обласного центру…" aria-label="Пошук області або міста">
+        <div class="hub-filters" role="group" aria-label="Фільтр за регіоном">
+          <button type="button" class="filter-chip active" data-region="all">Усі</button>
+          <button type="button" class="filter-chip" data-region="Захід">Захід</button>
+          <button type="button" class="filter-chip" data-region="Центр">Центр</button>
+          <button type="button" class="filter-chip" data-region="Північ">Північ</button>
+          <button type="button" class="filter-chip" data-region="Схід">Схід</button>
+          <button type="button" class="filter-chip" data-region="Південь">Південь</button>
+        </div>
+      </div>
+
+      <!-- Step 1: Regions Grid -->
+      <div class="hub-grid" id="hub-regions-grid"></div>
+
+      <!-- Step 2: Cities Grid inside selected Oblast -->
+      <div class="hub-cities-section" id="hub-cities-section" hidden>
+        <div class="hub-grid hub-cities-grid" id="hub-cities-grid"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Interactive Quiz View -->
+  <div class="app-shell" id="quiz-view" hidden>
     <!-- Top Navigation Bar -->
     <header class="topbar">
       <div class="brand">
-        <span class="brand-badge" aria-hidden="true">🦁</span>
+        <button type="button" id="btn-back-hub" class="back-btn" title="Повернутися до вибору області та міста">
+          ← Міста
+        </button>
+        <span class="brand-badge" aria-hidden="true" id="quiz-city-emoji">🦁</span>
         <div class="brand-text">
-          <h1>Знання Львова</h1>
-          <span class="brand-sub">Тренажер у стилі Seterra</span>
+          <h1 id="quiz-city-title">Знання Львова</h1>
+          <span class="brand-sub" id="quiz-city-sub">Тренажер у стилі Seterra</span>
         </div>
       </div>
 

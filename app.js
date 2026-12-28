@@ -1,6 +1,7 @@
 (() => {
   'use strict';
 
+  const UKRAINE_REGISTRY = window.UKRAINE_REGISTRY || [];
   const TOP100_STREETS = window.LVIV_STREETS_DATA || [];
   const DISTRICTS_DATA = window.LVIV_DISTRICTS_DATA || [];
   const MICRODISTRICTS_DATA = window.LVIV_MICRODISTRICTS_DATA || [];
@@ -43,6 +44,27 @@
     learnSelected: '#0ea5e9',
     dimmed: '#94a3b8',
   };
+
+  // Hub DOM Elements
+  const elHubView = document.getElementById('hub-view');
+  const elQuizView = document.getElementById('quiz-view');
+  const elBtnHubTheme = document.getElementById('btn-hub-theme');
+  const elHubKicker = document.getElementById('hub-kicker');
+  const elHubTitle = document.getElementById('hub-title');
+  const elHubSubtitle = document.getElementById('hub-subtitle');
+  const elCrumbUkraine = document.getElementById('crumb-ukraine');
+  const elCrumbSep = document.getElementById('crumb-sep');
+  const elCrumbOblast = document.getElementById('crumb-oblast');
+  const elHubToolbar = document.getElementById('hub-toolbar');
+  const elHubSearch = document.getElementById('hub-search');
+  const elFilterChips = document.querySelectorAll('.filter-chip');
+  const elRegionsGrid = document.getElementById('hub-regions-grid');
+  const elCitiesSection = document.getElementById('hub-cities-section');
+  const elCitiesGrid = document.getElementById('hub-cities-grid');
+  const elBtnBackHub = document.getElementById('btn-back-hub');
+  const elQuizCityTitle = document.getElementById('quiz-city-title');
+  const elQuizCitySub = document.getElementById('quiz-city-sub');
+  const elQuizCityEmoji = document.getElementById('quiz-city-emoji');
 
   // DOM Elements
   const elPreset = document.getElementById('preset-select');
@@ -140,6 +162,10 @@
 
   // App State
   const state = {
+    view: 'hub', // 'hub' | 'quiz'
+    selectedOblast: null,
+    selectedCity: null,
+    hubRegionFilter: 'all',
     mode: 'pin', // 'pin' | 'choice' | 'learn'
     preset: 'top100',
     entityKind: 'street', // 'street' | 'district' | 'point'
@@ -1354,8 +1380,191 @@
     }
   });
 
-  // Boot
+  // =========================================================
+  // Ukraine Hub Navigation (Oblasts -> Cities -> Quiz)
+  // =========================================================
+  function renderRegionsGrid() {
+    const q = elHubSearch.value.trim().toLowerCase();
+    const region = state.hubRegionFilter;
+
+    elHubKicker.textContent = 'Крок 1 із 2 • Оберіть регіон';
+    elHubTitle.textContent = 'Оберіть область України';
+    elHubSubtitle.textContent = 'Спочатку оберіть область, потім місто — і переходьте до інтерактивної карти з вулицями, районами, мікрорайонами та визначними місцями.';
+    elCrumbUkraine.classList.add('active');
+    elCrumbSep.hidden = true;
+    elCrumbOblast.hidden = true;
+    elHubToolbar.hidden = false;
+    elRegionsGrid.hidden = false;
+    elCitiesSection.hidden = true;
+
+    const filtered = UKRAINE_REGISTRY.filter((ob) => {
+      if (region !== 'all' && !ob.badge.includes(region) && !(region === 'Центр' && ob.badge === 'Столиця')) {
+        return false;
+      }
+      if (!q) return true;
+      return (
+        ob.name.toLowerCase().includes(q) ||
+        ob.cities.some((c) => c.name.toLowerCase().includes(q))
+      );
+    });
+
+    elRegionsGrid.innerHTML = '';
+    filtered.forEach((ob) => {
+      const hasReady = ob.cities.some((c) => c.status === 'ready');
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.className = `hub-card${hasReady ? ' is-ready' : ''}`;
+      const centerCity = ob.cities.find((c) => c.isCenter) || ob.cities[0];
+      card.innerHTML = `
+        <div class="hub-card-top">
+          <span class="hub-card-title">${ob.name}</span>
+          <span class="hub-card-region">${ob.badge}</span>
+        </div>
+        <div class="hub-card-desc">
+          Центр: <strong>${centerCity ? centerCity.name : '—'}</strong> • Міст у списку: ${ob.cities.length}
+        </div>
+        <div class="hub-card-footer">
+          <span class="status-badge ${hasReady ? 'status-ready' : 'status-soon'}">
+            ${hasReady ? '✓ Готово' : 'Демо-дизайн'}
+          </span>
+          <span class="hub-card-cta">Обрати →</span>
+        </div>
+      `;
+      card.addEventListener('click', () => openOblast(ob));
+      elRegionsGrid.appendChild(card);
+    });
+  }
+
+  function openOblast(oblast) {
+    state.selectedOblast = oblast;
+    elHubKicker.textContent = 'Крок 2 із 2 • Оберіть місто';
+    elHubTitle.textContent = oblast.name;
+    elHubSubtitle.textContent = 'Оберіть місто для запуску інтерактивного тренажера на карті.';
+    elCrumbUkraine.classList.remove('active');
+    elCrumbSep.hidden = false;
+    elCrumbOblast.hidden = false;
+    elCrumbOblast.textContent = oblast.name;
+    elHubToolbar.hidden = true;
+    elRegionsGrid.hidden = true;
+    elCitiesSection.hidden = false;
+
+    elCitiesGrid.innerHTML = '';
+    oblast.cities.forEach((city) => {
+      const isReady = city.status === 'ready';
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.className = `hub-card${isReady ? ' is-ready' : ''}`;
+      card.innerHTML = `
+        <div class="hub-card-top">
+          <span class="hub-card-title">${city.isCenter ? '★ ' : ''}${city.name}</span>
+          <span class="hub-card-region">${city.isCenter ? 'Обл. центр' : 'Місто'}</span>
+        </div>
+        <div class="hub-card-desc">${city.desc}</div>
+        <div class="hub-cats-preview">
+          <span class="cat-pill">Вулиці</span>
+          <span class="cat-pill">Райони</span>
+          <span class="cat-pill">Мікрорайони</span>
+          <span class="cat-pill">Місця</span>
+        </div>
+        <div class="hub-card-footer">
+          <span class="status-badge ${isReady ? 'status-ready' : 'status-soon'}">
+            ${isReady ? '✓ Повні дані' : 'Пустушка / демо'}
+          </span>
+          <span class="hub-card-cta">${isReady ? 'Почати →' : 'Переглянути →'}</span>
+        </div>
+      `;
+      card.addEventListener('click', () => openCityQuiz(oblast, city));
+      elCitiesGrid.appendChild(card);
+    });
+  }
+
+  function openHub(keepOblast = false) {
+    stopTimer();
+    clearBeaconAndFlash();
+    state.view = 'hub';
+    elQuizView.hidden = true;
+    elHubView.hidden = false;
+    if (keepOblast && state.selectedOblast) {
+      openOblast(state.selectedOblast);
+    } else {
+      state.selectedOblast = null;
+      renderRegionsGrid();
+    }
+    window.scrollTo(0, 0);
+  }
+
+  function openCityQuiz(oblast, city) {
+    state.selectedOblast = oblast;
+    state.selectedCity = city;
+    state.view = 'quiz';
+
+    elHubView.hidden = true;
+    elQuizView.hidden = false;
+
+    const isLviv = city.id === 'lviv';
+    elQuizCityEmoji.textContent = isLviv ? '🦁' : '🏙';
+    elQuizCityTitle.textContent = `Знання: ${city.name}`;
+    elQuizCitySub.textContent = oblast.name;
+    elPreset.hidden = !isLviv;
+    document.querySelector('.mode-tabs').hidden = !isLviv;
+    elBtnList.hidden = !isLviv;
+    elBtnRestart.hidden = !isLviv;
+    elBtnLandmarks.hidden = !isLviv;
+    elBtnZoomCenter.hidden = !isLviv;
+
+    setTimeout(() => {
+      map.invalidateSize();
+      if (isLviv) {
+        startRound(true);
+      } else {
+        stopTimer();
+        clearBeaconAndFlash();
+        itemsLayerGroup.clearLayers();
+        learnLabelsGroup.clearLayers();
+        map.removeLayer(refLandmarksLayerGroup);
+        state.showLandmarks = false;
+        elBtnLandmarks.setAttribute('aria-pressed', 'false');
+        itemLayers.clear();
+        state.activeItems = [];
+        state.queue = [];
+        elQuizActions.hidden = true;
+        elHudStats.hidden = true;
+        elChoicePanel.hidden = true;
+        elLearnCard.hidden = true;
+        elLegendPill.hidden = true;
+        elBtnToggleLabels.hidden = true;
+        elPromptPrefix.textContent = 'Демо-шаблон:';
+        elPromptTarget.textContent = `${city.name} (${oblast.name})`;
+        elPromptHint.textContent = 'Наповнення (вулиці, райони, мікрорайони та визначні місця) буде згенеровано на наступному етапі';
+        elPromptHint.hidden = false;
+        map.setView(city.coords, city.zoom || 12, { animate: false });
+      }
+    }, 50);
+  }
+
+  elBtnHubTheme.addEventListener('click', () => {
+    applyTheme(state.theme === 'light' ? 'dark' : 'light');
+  });
+
+  elCrumbUkraine.addEventListener('click', () => {
+    state.selectedOblast = null;
+    renderRegionsGrid();
+  });
+
+  elHubSearch.addEventListener('input', renderRegionsGrid);
+
+  elFilterChips.forEach((chip) => {
+    chip.addEventListener('click', () => {
+      state.hubRegionFilter = chip.dataset.region;
+      elFilterChips.forEach((c) => c.classList.toggle('active', c === chip));
+      renderRegionsGrid();
+    });
+  });
+
+  elBtnBackHub.addEventListener('click', () => openHub(true));
+
+  // Boot into Ukraine Hub
   applySoundUI();
   applyTheme(state.theme);
-  startRound(true);
+  openHub(false);
 })();
