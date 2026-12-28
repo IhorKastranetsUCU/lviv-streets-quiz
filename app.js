@@ -7,6 +7,8 @@
   const MICRODISTRICTS_DATA = window.LVIV_MICRODISTRICTS_DATA || [];
   const LANDMARKS_DATA = window.LVIV_LANDMARKS_DATA || [];
 
+  const LVIV_CENTER = [49.84192, 24.03152]; // Rynok Square
+
   const I18N = {
     uk: {
       brandTitle: 'Знання України',
@@ -17,9 +19,9 @@
       mapTipOblast: 'Оберіть місто на карті або натисніть «Почати гру»',
       citiesLabel: 'Міста області:',
       statusReady: '✓ Повні дані',
-      statusSoon: 'Демо-шаблон',
+      statusSoon: '3D-огляд міста',
       startQuiz: 'Почати гру →',
-      previewCity: 'Переглянути карту →',
+      previewCity: 'Відкрити 3D-огляд →',
       backToMap: '← Карта',
       modePin: 'Знайти',
       modeChoice: '4 варіанти',
@@ -31,11 +33,10 @@
       statProgress: 'Прогрес',
       statAccuracy: 'Точність',
       statTime: 'Час',
-      promptPin: 'Натисніть на:',
-      promptChoice: 'Вгадайте назву:',
+      promptPin: 'Ціль:',
+      promptChoice: 'Вгадайте:',
       promptLearn: 'Режим вивчення:',
-      demoPrefix: 'Демо-шаблон:',
-      demoHint: 'Наповнення (вулиці, райони, мікрорайони та пам’ятки) буде додано на наступному етапі',
+      previewPrefix: '3D-огляд:',
       zoomAll: '🗺 Все місто',
       zoomCenter: '🏛 Центр',
       landmarksBtn: '📍 Орієнтири',
@@ -44,6 +45,7 @@
       mapBtn: '🗺 Схема',
       btn3d: '🧊 3D',
       btn2d: '⬜ 2D',
+      orbitBtn: '🔄 Орбіта',
       noResults: 'Нічого не знайдено',
       wrongPrefix: 'Це',
       choiceDistrict: 'Який район підсвічений на карті?',
@@ -51,10 +53,27 @@
       choiceMicro: 'Який мікрорайон підсвічений?',
       choiceStreet: 'Яка вулиця підсвічена на карті?',
       nounDistrict: 'районів',
-      nounLandmark: 'визначних місць',
+      nounLandmark: 'місць',
       nounMicro: 'мікрорайонів',
       nounStreet: 'вулиць',
       onMap: 'на карті',
+      lblFounded: 'Засновано',
+      lblPop: 'Населення',
+      lblWater: 'Водойма',
+      lblGeo: 'Площа / Висота',
+      lblFromCenter: 'Від центру',
+      lblLength: 'Довжина',
+      lblAxis: 'Вісь вулиці',
+      lblNearMicro: 'Мікрорайон',
+      lblNearLand: 'Поруч орієнтир',
+      lblCityCenter: 'Центр міста',
+      missionKicker: 'Місія',
+      missionTitle: 'Оберіть режим дослідження',
+      diffEasy: 'Легко',
+      diffMed: 'Середній',
+      diffHard: 'Експерт',
+      diffAll: 'Усі дані',
+      bestLabel: 'Рекорд:',
     },
     en: {
       brandTitle: 'Explore Ukraine',
@@ -65,9 +84,9 @@
       mapTipOblast: 'Click a glowing city beacon or press «Start Quiz»',
       citiesLabel: 'Cities in region:',
       statusReady: '✓ Full dataset',
-      statusSoon: 'Demo preview',
+      statusSoon: '3D City Preview',
       startQuiz: 'Start Quiz →',
-      previewCity: 'Preview Map →',
+      previewCity: 'Launch 3D Preview →',
       backToMap: '← Map',
       modePin: 'Locate',
       modeChoice: '4 Choices',
@@ -79,11 +98,10 @@
       statProgress: 'Progress',
       statAccuracy: 'Accuracy',
       statTime: 'Time',
-      promptPin: 'Click on:',
-      promptChoice: 'Guess the name:',
-      promptLearn: 'Learn mode:',
-      demoPrefix: 'Demo template:',
-      demoHint: 'Full data (streets, districts, microdistricts & landmarks) will be generated next',
+      promptPin: 'Target:',
+      promptChoice: 'Identify:',
+      promptLearn: 'Explore mode:',
+      previewPrefix: '3D Preview:',
       zoomAll: '🗺 Full City',
       zoomCenter: '🏛 Center',
       landmarksBtn: '📍 Landmarks',
@@ -92,6 +110,7 @@
       mapBtn: '🗺 Map',
       btn3d: '🧊 3D',
       btn2d: '⬜ 2D',
+      orbitBtn: '🔄 Orbit',
       noResults: 'No matches found',
       wrongPrefix: 'This is',
       choiceDistrict: 'Which district is glowing on the map?',
@@ -103,8 +122,41 @@
       nounMicro: 'neighborhoods',
       nounStreet: 'streets',
       onMap: 'on map',
+      lblFounded: 'Founded',
+      lblPop: 'Population',
+      lblWater: 'Waterway',
+      lblGeo: 'Area / Elev.',
+      lblFromCenter: 'From center',
+      lblLength: 'Length',
+      lblAxis: 'Orientation',
+      lblNearMicro: 'Neighborhood',
+      lblNearLand: 'Nearest icon',
+      lblCityCenter: 'City Center',
+      missionKicker: 'Mission',
+      missionTitle: 'Select Exploration Mission',
+      diffEasy: 'Easy',
+      diffMed: 'Medium',
+      diffHard: 'Expert',
+      diffAll: 'Full Set',
+      bestLabel: 'Best:',
     },
   };
+
+  const MISSION_DECK = [
+    { id: 'top25', icon: '⚡', uk: 'Топ-25 головних', en: 'Top 25 Main Streets', count: 25, diff: 'diffEasy' },
+    { id: 'center', icon: '🏛', uk: 'Історичний центр', en: 'Historic Center', count: 29, diff: 'diffEasy' },
+    { id: 'top100', icon: '🛣', uk: 'Топ-100 вулиць', en: 'Top 100 Streets', count: 100, diff: 'diffMed' },
+    { id: 'districts', icon: '🧊', uk: '6 районів (3D)', en: '6 Districts (3D)', count: 6, diff: 'diffEasy' },
+    { id: 'microdistricts', icon: '📍', uk: '40 мікрорайонів', en: '40 Microdistricts', count: 40, diff: 'diffMed' },
+    { id: 'landmarks', icon: '⭐', uk: '36 визначних місць', en: '36 Landmarks', count: 36, diff: 'diffEasy' },
+    { id: 'streets_all', icon: '🌐', uk: 'Усі вулиці Львова', en: 'All Lviv Streets', count: 1291, diff: 'diffAll' },
+    { id: 'dist_streets:Галицький', icon: '🦁', uk: 'Галицький район', en: 'Halytskyi Streets', count: 237, diff: 'diffHard' },
+    { id: 'dist_streets:Франківський', icon: '🎓', uk: 'Франківський район', en: 'Frankivskyi Streets', count: 160, diff: 'diffHard' },
+    { id: 'dist_streets:Личаківський', icon: '🌳', uk: 'Личаківський район', en: 'Lychakivskyi Streets', count: 281, diff: 'diffHard' },
+    { id: 'dist_streets:Шевченківський', icon: '🧭', uk: 'Шевченківський район', en: 'Shevchenkivskyi Streets', count: 328, diff: 'diffHard' },
+    { id: 'dist_streets:Залізничний', icon: '🚆', uk: 'Залізничний район', en: 'Zaliznychnyi Streets', count: 222, diff: 'diffHard' },
+    { id: 'dist_streets:Сихівський', icon: '🏙', uk: 'Сихівський район', en: 'Sykhivskyi Streets', count: 112, diff: 'diffMed' },
+  ];
 
   const DISTRICT_SLUGS = {
     'Галицький': 'halytskyi',
@@ -128,14 +180,12 @@
     { name: 'Сихів / Центр Довженка', coords: [49.7964, 24.0596], emoji: '🏙' },
   ];
 
-  // Coordinate helpers: data uses [lat, lon]; MapLibre uses [lon, lat]
+  // Coordinate helpers
   const toLngLat = (pt) => [pt[1], pt[0]];
   const pathToLngLat = (pts) => pts.map(toLngLat);
   const closeRingLngLat = (ring) => {
     const r = ring.map(toLngLat);
-    if (r.length && (r[0][0] !== r[r.length - 1][0] || r[0][1] !== r[r.length - 1][1])) {
-      r.push([...r[0]]);
-    }
+    if (r.length && (r[0][0] !== r[r.length - 1][0] || r[0][1] !== r[r.length - 1][1])) r.push([...r[0]]);
     return r;
   };
   const itemToBoundsLngLat = (item) => {
@@ -151,6 +201,87 @@
       [lon + 0.012, lat + 0.008],
     ];
   };
+
+  // Spatial Intelligence Math
+  function haversineM(p1, p2) {
+    const R = 6371000;
+    const toRad = (d) => (d * Math.PI) / 180;
+    const dLat = toRad(p2[0] - p1[0]);
+    const dLon = toRad(p2[1] - p1[1]);
+    const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(p1[0])) * Math.cos(toRad(p2[0])) * Math.sin(dLon / 2) ** 2;
+    return 2 * R * Math.asin(Math.sqrt(a));
+  }
+
+  function bearingDeg(p1, p2) {
+    const toRad = (d) => (d * Math.PI) / 180;
+    const dLon = toRad(p2[1] - p1[1]);
+    const lat1 = toRad(p1[0]);
+    const lat2 = toRad(p2[0]);
+    const y = Math.sin(dLon) * Math.cos(lat2);
+    const x = Math.cos(lat1) * Math.sin(lat2) - Math.sin(lat1) * Math.cos(lat2) * Math.cos(dLon);
+    return ((Math.atan2(y, x) * 180) / Math.PI + 360) % 360;
+  }
+
+  function compassDir(deg) {
+    const dirs = state.lang === 'en'
+      ? ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW']
+      : ['Пн', 'Пн-Сх', 'Сх', 'Пд-Сх', 'Пд', 'Пд-Зх', 'Зх', 'Пн-Зх'];
+    return dirs[Math.round(deg / 45) % 8];
+  }
+
+  function formatDist(m) {
+    if (m >= 1000) return `${(m / 1000).toFixed(1).replace('.', state.lang === 'uk' ? ',' : '.')} ${state.lang === 'uk' ? 'км' : 'km'}`;
+    return `${Math.round(m / 10) * 10} ${state.lang === 'uk' ? 'м' : 'm'}`;
+  }
+
+  function streetAxisLabel(item) {
+    if (!item.segments || !item.segments.length) return null;
+    const longest = item.segments.reduce((best, s) => (s.length > best.length ? s : best), item.segments[0]);
+    if (!longest || longest.length < 2) return null;
+    const deg = bearingDeg(longest[0], longest[longest.length - 1]) % 180;
+    const isEn = state.lang === 'en';
+    if (deg < 22.5 || deg >= 157.5) return isEn ? 'N ↔ S' : 'Пн ↔ Пд';
+    if (deg < 67.5) return isEn ? 'SW ↔ NE' : 'Пд-Зх ↔ Пн-Сх';
+    if (deg < 112.5) return isEn ? 'W ↔ E' : 'Зх ↔ Сх';
+    return isEn ? 'NW ↔ SE' : 'Пн-Зх ↔ Пд-Сх';
+  }
+
+  function computeSpatialIntel(item) {
+    if (!item || !item.center) return null;
+    const refCenter = (state.selectedCity && state.selectedCity.id !== 'lviv')
+      ? state.selectedCity.coords
+      : LVIV_CENTER;
+
+    const dCenter = haversineM(refCenter, item.center);
+    const fromCenter = dCenter < 160
+      ? tr('lblCityCenter')
+      : `${formatDist(dCenter)} ${compassDir(bearingDeg(refCenter, item.center))}`;
+
+    let nearestMicro = null;
+    let nearestLandmark = null;
+
+    if (state.selectedCity && state.selectedCity.id === 'lviv') {
+      let bestM = Infinity;
+      for (const m of MICRODISTRICTS_DATA) {
+        if (m.id === item.id) continue;
+        const d = haversineM(item.center, m.center);
+        if (d < bestM) { bestM = d; nearestMicro = { name: m.name, dist: d }; }
+      }
+      let bestL = Infinity;
+      for (const l of LANDMARKS_DATA) {
+        if (l.id === item.id) continue;
+        const d = haversineM(item.center, l.center);
+        if (d < bestL) { bestL = d; nearestLandmark = { name: l.name, emoji: l.emoji, dist: d }; }
+      }
+    }
+
+    return {
+      fromCenter,
+      axis: streetAxisLabel(item),
+      nearestMicro,
+      nearestLandmark,
+    };
+  }
 
   // DOM Elements
   const elHubView = document.getElementById('hub-view');
@@ -168,9 +299,20 @@
   const elHubTitle = document.getElementById('hub-title');
   const elHubSubtitle = document.getElementById('hub-subtitle');
   const elHeroCoords = document.getElementById('hero-coords');
+  const elHeroVibeTags = document.getElementById('hero-vibe-tags');
+  const elStatFounded = document.getElementById('stat-founded');
+  const elStatPop = document.getElementById('stat-pop');
+  const elStatWater = document.getElementById('stat-water');
+  const elStatGeo = document.getElementById('stat-geo');
+  const elLblFounded = document.getElementById('lbl-founded');
+  const elLblPop = document.getElementById('lbl-pop');
+  const elLblWater = document.getElementById('lbl-water');
+  const elLblGeo = document.getElementById('lbl-geo');
   const elHeroBgA = document.getElementById('hero-bg-a');
   const elHeroBgB = document.getElementById('hero-bg-b');
   const elHeroLandmarks = document.getElementById('hero-landmarks');
+  const elHeroStreetsStrip = document.getElementById('hero-streets-strip');
+  const elHeroFunFact = document.getElementById('hero-fun-fact');
   const elHeroStatusPill = document.getElementById('hero-status-pill');
   const elModelBadge = document.getElementById('model-badge');
   const elCityPillsLabel = document.getElementById('city-pills-label');
@@ -179,9 +321,17 @@
   const elBtnBackHub = document.getElementById('btn-back-hub');
   const elQuizCityTitle = document.getElementById('quiz-city-title');
   const elQuizCitySub = document.getElementById('quiz-city-sub');
-  const elQuizCityEmoji = document.getElementById('quiz-city-emoji');
 
   const elPreset = document.getElementById('preset-select');
+  const elBtnMissionDeck = document.getElementById('btn-mission-deck');
+  const elMissionDeckIcon = document.getElementById('mission-deck-icon');
+  const elMissionDeckLabel = document.getElementById('mission-deck-label');
+  const elMissionKicker = document.getElementById('mission-kicker');
+  const elMissionDialog = document.getElementById('mission-dialog');
+  const elMissionDialogKicker = document.getElementById('mission-dialog-kicker');
+  const elMissionDialogTitle = document.getElementById('mission-dialog-title');
+  const elMissionGrid = document.getElementById('mission-grid');
+
   const elModeTabs = document.querySelectorAll('.mode-tab');
   const elPromptPrefix = document.getElementById('prompt-prefix');
   const elPromptTarget = document.getElementById('prompt-target');
@@ -189,6 +339,8 @@
   const elQuizActions = document.getElementById('hud-quiz-actions');
   const elHudStats = document.getElementById('hud-stats');
   const elHudProgressFill = document.getElementById('hud-progress-fill');
+  const elGaugeProgress = document.getElementById('gauge-progress-circle');
+  const elGaugeAccuracy = document.getElementById('gauge-accuracy-circle');
   const elStreakPill = document.getElementById('streak-pill');
   const elStatProgress = document.getElementById('stat-progress');
   const elStatAccuracy = document.getElementById('stat-accuracy');
@@ -204,22 +356,33 @@
   const elIconMoon = document.getElementById('icon-moon');
   const elIconSun = document.getElementById('icon-sun');
   const elBtn3DTilt = document.getElementById('btn-3d-tilt');
+  const elBtnOrbit = document.getElementById('btn-orbit');
   const elBtnBasemap = document.getElementById('btn-basemap');
   const elBtnZoomAll = document.getElementById('btn-zoom-all');
   const elBtnZoomCenter = document.getElementById('btn-zoom-center');
   const elBtnLandmarks = document.getElementById('btn-landmarks');
   const elBtnToggleLabels = document.getElementById('btn-toggle-labels');
   const elLegendPill = document.getElementById('legend-pill');
+  const elCameraTelemetry = document.getElementById('camera-telemetry');
   const elFeedbackToast = document.getElementById('feedback-toast');
   const elChoicePanel = document.getElementById('choice-panel');
   const elChoiceGrid = document.getElementById('choice-grid');
   const elChoiceHeader = document.querySelector('.choice-header');
+
   const elLearnCard = document.getElementById('learn-card');
+  const elLearnPhotoWrap = document.getElementById('learn-photo-wrap');
+  const elLearnPhoto = document.getElementById('learn-photo');
   const elLearnDistrict = document.getElementById('learn-district');
   const elLearnTitle = document.getElementById('learn-title');
   const elLearnHint = document.getElementById('learn-hint');
+  const elLearnTelemetry = document.getElementById('learn-telemetry-grid');
   const elLearnMeta = document.getElementById('learn-meta');
+  const elLearnExtraFact = document.getElementById('learn-extra-fact');
   const elBtnLearnClose = document.getElementById('btn-learn-close');
+
+  const elSolvedIntelCard = document.getElementById('solved-intel-card');
+  const elSolvedIntelTitle = document.getElementById('solved-intel-title');
+  const elSolvedIntelRow = document.getElementById('solved-intel-row');
 
   const elResultDialog = document.getElementById('result-dialog');
   const elResultPresetLabel = document.getElementById('result-preset-label');
@@ -251,13 +414,39 @@
     };
     for (const dialog of document.querySelectorAll('dialog[closedby="any"]')) {
       let pressedOutside = false;
-      dialog.addEventListener('pointerdown', (e) => {
-        pressedOutside = isOutside(e, dialog);
-      });
-      dialog.addEventListener('pointerup', (e) => {
-        if (pressedOutside && isOutside(e, dialog)) dialog.close();
-      });
+      dialog.addEventListener('pointerdown', (e) => { pressedOutside = isOutside(e, dialog); });
+      dialog.addEventListener('pointerup', (e) => { if (pressedOutside && isOutside(e, dialog)) dialog.close(); });
     }
+  }
+
+  const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // Cyber-Decode Text Animation
+  let scrambleHandle = null;
+  function animateCyberText(el, finalStr) {
+    clearInterval(scrambleHandle);
+    if (prefersReducedMotion || !finalStr || finalStr.length > 42) {
+      el.textContent = finalStr;
+      return;
+    }
+    const glyphs = state.lang === 'en' ? 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789∆◊◈' : 'АБВГҐДЕЄЖЗИІЇЙКЛМНОПРСТУФХЦЧШЩ0123456789∆◊';
+    let step = 0;
+    const totalSteps = 7;
+    scrambleHandle = setInterval(() => {
+      step += 1;
+      const locked = Math.floor((step / totalSteps) * finalStr.length);
+      let out = '';
+      for (let i = 0; i < finalStr.length; i++) {
+        const ch = finalStr[i];
+        if (i < locked || ch === ' ' || ch === '.' || ch === '-') out += ch;
+        else out += glyphs[Math.floor(Math.random() * glyphs.length)];
+      }
+      el.textContent = out;
+      if (step >= totalSteps) {
+        clearInterval(scrambleHandle);
+        el.textContent = finalStr;
+      }
+    }, 28);
   }
 
   // Lazy Script Loader
@@ -267,10 +456,7 @@
     return new Promise((resolve, reject) => {
       const s = document.createElement('script');
       s.src = src;
-      s.onload = () => {
-        loadedScripts.add(src);
-        resolve();
-      };
+      s.onload = () => { loadedScripts.add(src); resolve(); };
       s.onerror = () => reject(new Error(`Failed to load ${src}`));
       document.head.appendChild(s);
     });
@@ -278,16 +464,17 @@
 
   // App State
   const state = {
-    view: 'hub', // 'hub' | 'quiz'
+    view: 'hub',
     lang: localStorage.getItem('ua_quiz_lang') || 'uk',
     selectedOblast: null,
     selectedCity: null,
-    mode: 'pin', // 'pin' | 'choice' | 'learn'
+    mode: 'pin',
     preset: 'top100',
-    entityKind: 'street', // 'street' | 'district' | 'point'
+    entityKind: 'street',
     theme: localStorage.getItem('lviv_quiz_theme') || 'dark',
     basemap: localStorage.getItem('lviv_quiz_basemap') || 'map',
     is3D: localStorage.getItem('ua_quiz_3d') !== 'false',
+    isOrbiting: false,
     soundEnabled: localStorage.getItem('lviv_quiz_sound') !== 'false',
     showLandmarks: false,
     showLearnLabels: false,
@@ -301,7 +488,7 @@
     totalClicks: 0,
     streak: 0,
     solvedMap: new Map(),
-    flashMap: new Map(), // itemId -> 'flashRed' | 'flashWhite'
+    flashMap: new Map(),
     hoveredItemId: null,
     lastMistakeItems: [],
     lastMistakeKind: 'street',
@@ -311,6 +498,9 @@
     timerHandle: null,
     flashHandle: null,
     toastHandle: null,
+    solvedIntelHandle: null,
+    orbitRaf: null,
+    orbitLastTs: 0,
     beaconMarker: null,
     selectedLearnId: null,
     choiceLocked: false,
@@ -336,7 +526,6 @@
       if (!AudioContextCtor) return;
       if (!audioCtx) audioCtx = new AudioContextCtor();
       if (audioCtx.state === 'suspended') audioCtx.resume();
-
       const now = audioCtx.currentTime;
       const playNote = (freq, start, dur, gainVal, wave = 'sine') => {
         const osc = audioCtx.createOscillator();
@@ -351,9 +540,8 @@
         osc.start(start);
         osc.stop(start + dur + 0.02);
       };
-
       if (type === 'correct') {
-        const pitchBoost = Math.min(state.streak, 8) * 18;
+        const pitchBoost = Math.min(state.streak, 8) * 20;
         playNote(587.33 + pitchBoost, now, 0.12, 0.11);
         playNote(880.0 + pitchBoost, now + 0.07, 0.16, 0.1);
       } else if (type === 'wrong') {
@@ -365,13 +553,11 @@
         playNote(783.99, now + 0.2, 0.16, 0.11);
         playNote(1046.5, now + 0.32, 0.32, 0.13);
       }
-    } catch {
-      // Ignore audio errors
-    }
+    } catch { /* ignore */ }
   }
 
   // =========================================================
-  // MapLibre GL 3D Futuristic City Game Engine
+  // MapLibre GL 3D Futuristic City Engine
   // =========================================================
   const emptyStyle = {
     version: 8,
@@ -386,14 +572,53 @@
     zoom: 13,
     minZoom: 10.5,
     maxZoom: 18.5,
-    pitch: state.is3D ? 48 : 0,
-    bearing: state.is3D ? -12 : 0,
-    maxPitch: 68,
+    pitch: state.is3D ? 56 : 0,
+    bearing: state.is3D ? -14 : 0,
+    maxPitch: 72,
     antialias: true,
     attributionControl: true,
   });
 
   map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-left');
+
+  // Live 3D Camera Telemetry HUD
+  function updateCameraTelemetry() {
+    if (!elCameraTelemetry) return;
+    const p = Math.round(map.getPitch());
+    const h = ((Math.round(map.getBearing()) % 360) + 360) % 360;
+    const z = map.getZoom().toFixed(1);
+    elCameraTelemetry.textContent = `PITCH ${p}° • HDG ${String(h).padStart(3, '0')}° • Z ${z}`;
+  }
+  map.on('move', updateCameraTelemetry);
+
+  // Smooth 360° Auto-Orbit
+  function stopOrbit() {
+    state.isOrbiting = false;
+    if (state.orbitRaf) {
+      cancelAnimationFrame(state.orbitRaf);
+      state.orbitRaf = null;
+    }
+    if (elBtnOrbit) elBtnOrbit.setAttribute('aria-pressed', 'false');
+  }
+
+  function startOrbit() {
+    if (prefersReducedMotion || state.isOrbiting) return;
+    state.isOrbiting = true;
+    state.orbitLastTs = performance.now();
+    if (elBtnOrbit) elBtnOrbit.setAttribute('aria-pressed', 'true');
+    const step = (ts) => {
+      if (!state.isOrbiting || state.view !== 'quiz') { stopOrbit(); return; }
+      const dt = Math.min((ts - state.orbitLastTs) / 1000, 0.08);
+      state.orbitLastTs = ts;
+      map.setBearing((map.getBearing() + dt * 5.8) % 360);
+      state.orbitRaf = requestAnimationFrame(step);
+    };
+    state.orbitRaf = requestAnimationFrame(step);
+  }
+
+  map.on('mousedown', stopOrbit);
+  map.on('touchstart', stopOrbit);
+  map.on('wheel', stopOrbit);
 
   const baseStyleCache = new Map();
   let refLandmarkMarkers = [];
@@ -404,7 +629,6 @@
   function getItemStatus(item) {
     if (state.flashMap.has(item.id)) return state.flashMap.get(item.id);
     const target = getCurrentTarget();
-
     if (state.mode === 'learn') {
       return state.selectedLearnId === item.id ? 'learn' : 'unanswered';
     }
@@ -447,17 +671,12 @@
           },
         });
       } else if (item.segments && item.segments.length) {
-        const coords = item.segments
-          .filter((seg) => seg && seg.length >= 2)
-          .map(pathToLngLat);
+        const coords = item.segments.filter((seg) => seg && seg.length >= 2).map(pathToLngLat);
         if (coords.length) {
           features.push({
             type: 'Feature',
             properties: props,
-            geometry: {
-              type: 'MultiLineString',
-              coordinates: coords,
-            },
+            geometry: { type: 'MultiLineString', coordinates: coords },
           });
         }
       }
@@ -499,7 +718,6 @@
     ];
 
     return [
-      // 3D Extruded Holographic Districts
       {
         id: 'districts-extrusion',
         type: 'fill-extrusion',
@@ -511,9 +729,9 @@
           'fill-extrusion-height': [
             'case',
             ['any', ['==', ['get', 'hovered'], 1], ['==', ['get', 'status'], 'choice'], ['==', ['get', 'status'], 'learn'], ['==', ['get', 'status'], 'flashRed'], ['==', ['get', 'status'], 'flashWhite']],
-            state.is3D ? 260 : 12,
+            state.is3D ? 280 : 12,
             ['in', ['get', 'status'], ['literal', ['try1', 'try2', 'try3', 'try4']]],
-            state.is3D ? 175 : 8,
+            state.is3D ? 185 : 8,
             state.is3D ? 95 : 4,
           ],
           'fill-extrusion-base': 0,
@@ -526,11 +744,11 @@
         filter: ['==', ['geometry-type'], 'Polygon'],
         paint: {
           'line-color': distFillExpr,
-          'line-width': ['case', ['==', ['get', 'hovered'], 1], 4, 2.4],
-          'line-opacity': 0.92,
+          'line-width': ['case', ['==', ['get', 'hovered'], 1], 4, 2.5],
+          'line-opacity': 0.94,
         },
       },
-      // Streets: outer neon bloom + bright core + generous invisible hit target
+      // 3-layer laser-conduit streets: bloom + neon core + bright inner filament
       {
         id: 'streets-glow',
         type: 'line',
@@ -541,12 +759,12 @@
           'line-color': statusColorExpr,
           'line-width': [
             'interpolate', ['linear'], ['zoom'],
-            11, ['case', ['==', ['get', 'hovered'], 1], 14, 9],
-            14, ['case', ['==', ['get', 'hovered'], 1], 18, 12],
-            17, ['case', ['==', ['get', 'hovered'], 1], 24, 17],
+            11, ['case', ['==', ['get', 'hovered'], 1], 16, 10],
+            14, ['case', ['==', ['get', 'hovered'], 1], 21, 14],
+            17, ['case', ['==', ['get', 'hovered'], 1], 28, 19],
           ],
-          'line-blur': 6,
-          'line-opacity': ['match', ['get', 'status'], 'dimmed', 0.08, 'flashWhite', 0.9, isDark ? 0.52 : 0.34],
+          'line-blur': 7,
+          'line-opacity': ['match', ['get', 'status'], 'dimmed', 0.08, 'flashWhite', 0.92, isDark ? 0.56 : 0.36],
         },
       },
       {
@@ -559,12 +777,29 @@
           'line-color': statusColorExpr,
           'line-width': [
             'interpolate', ['linear'], ['zoom'],
-            11, ['case', ['==', ['get', 'hovered'], 1], 5, 3],
-            13, ['case', ['==', ['get', 'hovered'], 1], 6.5, 4.2],
-            15, ['case', ['==', ['get', 'hovered'], 1], 8.5, 5.8],
-            17, ['case', ['==', ['get', 'hovered'], 1], 11, 7.5],
+            11, ['case', ['==', ['get', 'hovered'], 1], 5.2, 3.2],
+            13, ['case', ['==', ['get', 'hovered'], 1], 6.8, 4.4],
+            15, ['case', ['==', ['get', 'hovered'], 1], 8.8, 6.0],
+            17, ['case', ['==', ['get', 'hovered'], 1], 11.5, 7.8],
           ],
-          'line-opacity': ['match', ['get', 'status'], 'dimmed', 0.25, 0.96],
+          'line-opacity': ['match', ['get', 'status'], 'dimmed', 0.24, 0.96],
+        },
+      },
+      {
+        id: 'streets-centerline',
+        type: 'line',
+        source: 'quiz-items',
+        filter: ['==', ['geometry-type'], 'LineString'],
+        layout: { 'line-cap': 'round', 'line-join': 'round' },
+        paint: {
+          'line-color': '#e0f2fe',
+          'line-width': ['interpolate', ['linear'], ['zoom'], 12, 1.0, 16, 2.1],
+          'line-opacity': [
+            'case',
+            ['any', ['==', ['get', 'hovered'], 1], ['==', ['get', 'status'], 'choice'], ['==', ['get', 'status'], 'learn'], ['in', ['get', 'status'], ['literal', ['try1', 'try2', 'try3', 'try4']]]],
+            0.88,
+            isDark ? 0.38 : 0.15,
+          ],
         },
       },
       {
@@ -573,13 +808,8 @@
         source: 'quiz-items',
         filter: ['==', ['geometry-type'], 'LineString'],
         layout: { 'line-cap': 'round', 'line-join': 'round' },
-        paint: {
-          'line-color': '#000000',
-          'line-width': 22,
-          'line-opacity': 0.001,
-        },
+        paint: { 'line-color': '#000000', 'line-width': 22, 'line-opacity': 0.001 },
       },
-      // Points: dual-ring glowing radar beacons
       {
         id: 'points-glow',
         type: 'circle',
@@ -587,9 +817,9 @@
         filter: ['==', ['geometry-type'], 'Point'],
         paint: {
           'circle-color': statusColorExpr,
-          'circle-radius': ['case', ['==', ['get', 'hovered'], 1], 24, 17],
+          'circle-radius': ['case', ['==', ['get', 'hovered'], 1], 26, 19],
           'circle-blur': 0.65,
-          'circle-opacity': ['match', ['get', 'status'], 'dimmed', 0.14, 0.52],
+          'circle-opacity': ['match', ['get', 'status'], 'dimmed', 0.14, 0.56],
         },
       },
       {
@@ -599,7 +829,7 @@
         filter: ['==', ['geometry-type'], 'Point'],
         paint: {
           'circle-color': statusColorExpr,
-          'circle-radius': ['case', ['==', ['get', 'hovered'], 1], 11, 8.2],
+          'circle-radius': ['case', ['==', ['get', 'hovered'], 1], 11.5, 8.6],
           'circle-stroke-width': 2.5,
           'circle-stroke-color': '#ffffff',
           'circle-opacity': ['match', ['get', 'status'], 'dimmed', 0.4, 0.98],
@@ -618,17 +848,8 @@
     return {
       version: 8,
       sources: {
-        basemap: {
-          type: 'raster',
-          tiles: [url],
-          tileSize: 256,
-          maxzoom: isSatellite ? 18 : 16,
-          attribution: 'Tiles &copy; Esri',
-        },
-        'quiz-items': {
-          type: 'geojson',
-          data: buildQuizFeatureCollection(),
-        },
+        basemap: { type: 'raster', tiles: [url], tileSize: 256, maxzoom: isSatellite ? 18 : 16, attribution: 'Tiles &copy; Esri' },
+        'quiz-items': { type: 'geojson', data: buildQuizFeatureCollection() },
       },
       layers: [
         { id: 'basemap-layer', type: 'raster', source: 'basemap' },
@@ -646,6 +867,21 @@
     return structuredClone(style);
   }
 
+  function applySkyAtmosphere(isDark) {
+    try {
+      if (typeof map.setSky === 'function') {
+        map.setSky({
+          'sky-color': isDark ? '#030816' : '#cfe2ff',
+          'horizon-color': isDark ? '#0f2b57' : '#eaf2ff',
+          'fog-color': isDark ? '#061024' : '#e2ecfa',
+          'sky-horizon-blend': 0.5,
+          'horizon-fog-blend': 0.65,
+          'fog-ground-blend': 0.45,
+        });
+      }
+    } catch { /* ignore if unavailable */ }
+  }
+
   async function applyMapStyle() {
     const token = ++state.styleToken;
     const isDark = state.theme === 'dark';
@@ -657,39 +893,31 @@
     } else {
       try {
         style = await fetchOpenFreeMapStyle(isDark ? 'dark' : 'positron');
-        // Strip ALL symbol/label layers so zero street names spoil the quiz
         style.layers = style.layers.filter((l) => l.type !== 'symbol');
-
-        // Futuristic cyber tint on background / water / parks
         style.layers.forEach((l) => {
-          if (l.id === 'background' && l.paint) {
-            l.paint['background-color'] = isDark ? '#060c1b' : '#e8eef7';
-          } else if (l.id === 'water' && l.paint) {
-            l.paint['fill-color'] = isDark ? '#0a1f3d' : '#b7d5f6';
-          } else if (l.id.includes('park') && l.paint && l.paint['fill-color']) {
-            l.paint['fill-color'] = isDark ? '#082026' : '#cfead9';
-          }
+          if (l.id === 'background' && l.paint) l.paint['background-color'] = isDark ? '#050b18' : '#e8eef7';
+          else if (l.id === 'water' && l.paint) l.paint['fill-color'] = isDark ? '#092246' : '#b7d5f6';
+          else if (l.id.includes('park') && l.paint && l.paint['fill-color']) l.paint['fill-color'] = isDark ? '#072227' : '#cfead9';
         });
 
-        // Add real 3D extruded buildings from OpenMapTiles!
+        // Height-graded neon cyber 3D buildings starting at zoom 12!
         style.layers.push({
           id: '3d-buildings',
           type: 'fill-extrusion',
           source: 'openmaptiles',
           'source-layer': 'building',
-          minzoom: 13.0,
+          minzoom: 12.0,
           paint: {
-            'fill-extrusion-color': isDark ? '#162544' : '#cbd5e1',
-            'fill-extrusion-height': ['coalesce', ['get', 'render_height'], ['get', 'height'], 11],
+            'fill-extrusion-color': isDark
+              ? ['interpolate', ['linear'], ['coalesce', ['get', 'render_height'], 10], 0, '#0f1e3a', 14, '#1b3564', 28, '#1d4ed8', 60, '#38bdf8']
+              : ['interpolate', ['linear'], ['coalesce', ['get', 'render_height'], 10], 0, '#cbd5e1', 25, '#94a3b8', 60, '#60a5fa'],
+            'fill-extrusion-height': ['coalesce', ['get', 'render_height'], ['get', 'height'], 12],
             'fill-extrusion-base': ['coalesce', ['get', 'render_min_height'], 0],
-            'fill-extrusion-opacity': state.is3D ? (isDark ? 0.62 : 0.55) : 0,
+            'fill-extrusion-opacity': state.is3D ? (isDark ? 0.68 : 0.56) : 0,
           },
         });
 
-        style.sources['quiz-items'] = {
-          type: 'geojson',
-          data: buildQuizFeatureCollection(),
-        };
+        style.sources['quiz-items'] = { type: 'geojson', data: buildQuizFeatureCollection() };
         style.layers.push(...buildQuizLayers(isDark));
       } catch {
         style = buildRasterFallbackStyle(false, isDark);
@@ -698,6 +926,8 @@
 
     if (token !== state.styleToken) return;
     map.setStyle(style);
+    map.once('style.load', () => applySkyAtmosphere(isDark));
+    setTimeout(() => applySkyAtmosphere(isDark), 250);
     updateBasemapButtonUI();
     update3DButtonUI();
   }
@@ -732,14 +962,15 @@
 
     learnLabelMarkers.forEach((m) => m.remove());
     learnLabelMarkers = [];
-    if (state.mode === 'learn' && state.showLearnLabels && state.activeItems.length <= 250) {
+    const showDemoLandLabels = state.selectedCity && state.selectedCity.id !== 'lviv';
+    if ((state.mode === 'learn' && state.showLearnLabels && state.activeItems.length <= 250) || showDemoLandLabels) {
       state.activeItems.forEach((it) => {
         if (!it.center) return;
         const el = document.createElement('div');
         el.className = 'street-static-label';
         const shortName = it.shortName || (it.emoji ? `${it.emoji} ${it.name}` : it.name.replace(/^(вул\.|вулиця)\s*/i, ''));
         el.textContent = shortName;
-        learnLabelMarkers.push(new maplibregl.Marker({ element: el }).setLngLat(toLngLat(it.center)).addTo(map));
+        learnLabelMarkers.push(new maplibregl.Marker({ element: el, offset: [0, -18] }).setLngLat(toLngLat(it.center)).addTo(map));
       });
     }
   }
@@ -762,13 +993,22 @@
 
   function formatLength(meters) {
     if (!meters) return '';
-    if (meters >= 1000) return `${(meters / 1000).toFixed(2).replace('.', ',')} км`;
-    return `${meters} м`;
+    if (meters >= 1000) return `${(meters / 1000).toFixed(2).replace('.', ',')} ${state.lang === 'uk' ? 'км' : 'km'}`;
+    return `${meters} ${state.lang === 'uk' ? 'м' : 'm'}`;
   }
 
   function getPresetLabel(preset) {
+    const m = MISSION_DECK.find((x) => x.id === preset);
+    if (m) return loc(m);
     const opt = elPreset.querySelector(`option[value="${preset}"]`);
     return opt ? opt.textContent : preset;
+  }
+
+  function syncMissionTriggerUI() {
+    const m = MISSION_DECK.find((x) => x.id === state.preset);
+    if (elMissionDeckIcon) elMissionDeckIcon.textContent = m ? m.icon : '🎯';
+    if (elMissionDeckLabel) elMissionDeckLabel.textContent = getPresetLabel(state.preset);
+    elPreset.value = state.preset;
   }
 
   function getEntityChoiceHeader() {
@@ -783,7 +1023,9 @@
       const prefix = item.district ? `${item.district} р-н` : item.category;
       return prefix ? `${prefix} • ${item.hint}` : item.hint;
     }
-    return item.district ? `${item.district} р-н • ${item.hint}` : item.hint;
+    const intel = computeSpatialIntel(item);
+    const extra = intel ? ` • ${intel.fromCenter}` : '';
+    return `${item.district ? `${item.district} р-н` : ''}${extra}${item.hint ? ` • ${item.hint}` : ''}`;
   }
 
   async function resolvePresetData(preset) {
@@ -815,18 +1057,11 @@
     elFeedbackToast.textContent = text;
     elFeedbackToast.className = `feedback-toast toast-${kind}`;
     elFeedbackToast.hidden = false;
-    state.toastHandle = setTimeout(() => {
-      elFeedbackToast.hidden = true;
-    }, duration);
+    state.toastHandle = setTimeout(() => { elFeedbackToast.hidden = true; }, duration);
   }
 
   function showTransientPopup(lngLat, text, className = '', duration = 1300) {
-    const p = new maplibregl.Popup({
-      closeButton: false,
-      closeOnClick: false,
-      className,
-      offset: 10,
-    })
+    const p = new maplibregl.Popup({ closeButton: false, closeOnClick: false, className, offset: 10 })
       .setLngLat(lngLat)
       .setText(text)
       .addTo(map);
@@ -840,15 +1075,23 @@
     setTimeout(() => marker.remove(), 760);
   }
 
+  function showSolvedIntel(item) {
+    if (!elSolvedIntelCard || !item) return;
+    clearTimeout(state.solvedIntelHandle);
+    const intel = computeSpatialIntel(item);
+    elSolvedIntelTitle.textContent = `✓ ${item.name}`;
+    const parts = [];
+    if (intel && intel.fromCenter) parts.push(`🧭 ${intel.fromCenter}`);
+    if (item.lengthM) parts.push(`📏 ${formatLength(item.lengthM)}`);
+    if (intel && intel.nearestLandmark) parts.push(`${intel.nearestLandmark.emoji || '📍'} ${intel.nearestLandmark.name} (${formatDist(intel.nearestLandmark.dist)})`);
+    elSolvedIntelRow.textContent = parts.join(' • ');
+    elSolvedIntelCard.hidden = false;
+    state.solvedIntelHandle = setTimeout(() => { elSolvedIntelCard.hidden = true; }, 4200);
+  }
+
   function clearBeaconAndFlash() {
-    if (state.flashHandle) {
-      clearInterval(state.flashHandle);
-      state.flashHandle = null;
-    }
-    if (state.beaconMarker) {
-      state.beaconMarker.remove();
-      state.beaconMarker = null;
-    }
+    if (state.flashHandle) { clearInterval(state.flashHandle); state.flashHandle = null; }
+    if (state.beaconMarker) { state.beaconMarker.remove(); state.beaconMarker = null; }
     state.flashMap.clear();
   }
 
@@ -857,9 +1100,7 @@
     const el = document.createElement('div');
     el.className = 'laser-beacon';
     el.innerHTML = '<div class="laser-beacon-pillar"></div><div class="laser-beacon-ring"></div>';
-    state.beaconMarker = new maplibregl.Marker({ element: el })
-      .setLngLat(toLngLat(item.center))
-      .addTo(map);
+    state.beaconMarker = new maplibregl.Marker({ element: el }).setLngLat(toLngLat(item.center)).addTo(map);
 
     let toggle = false;
     state.flashHandle = setInterval(() => {
@@ -885,15 +1126,15 @@
       if (n > maxLat) maxLat = n;
     });
     map.fitBounds([[minLng, minLat], [maxLng, maxLat]], {
-      padding: { top: 155, bottom: 55, left: 45, right: 45 },
+      padding: { top: 158, bottom: 58, left: 55, right: 120 },
       maxZoom: 15.5,
-      pitch: state.is3D ? 48 : 0,
-      bearing: state.is3D ? -12 : 0,
+      pitch: state.is3D ? 56 : 0,
+      bearing: state.is3D ? -14 : 0,
       duration: animate ? 650 : 0,
     });
   }
 
-  // Timer Management
+  // Timer
   function startTimerIfNeeded() {
     if (state.timerHandle) return;
     state.startTimeMs = Date.now() - state.elapsedSeconds * 1000;
@@ -904,10 +1145,7 @@
   }
 
   function stopTimer() {
-    if (state.timerHandle) {
-      clearInterval(state.timerHandle);
-      state.timerHandle = null;
-    }
+    if (state.timerHandle) { clearInterval(state.timerHandle); state.timerHandle = null; }
   }
 
   function updateStatsUI() {
@@ -916,9 +1154,14 @@
     elStatProgress.textContent = `${solved} / ${total}`;
     const pct = total === 0 ? 0 : (solved / total) * 100;
     elHudProgressFill.style.inlineSize = `${pct}%`;
+    if (elGaugeProgress) elGaugeProgress.setAttribute('stroke-dashoffset', String(100 - pct));
 
     const acc = state.totalClicks === 0 ? 100 : Math.round((solved / state.totalClicks) * 100);
     elStatAccuracy.textContent = `${acc}%`;
+    if (elGaugeAccuracy) {
+      elGaugeAccuracy.setAttribute('stroke-dashoffset', String(100 - acc));
+      elGaugeAccuracy.style.stroke = acc >= 80 ? '#10b981' : acc >= 55 ? '#facc15' : '#ef4444';
+    }
     elStatTimer.textContent = formatTime(state.elapsedSeconds);
 
     if (state.streak >= 2) {
@@ -929,8 +1172,14 @@
     }
   }
 
-  // Handle click on any map feature
   function handleItemClick(clicked, lngLat) {
+    if (state.selectedCity && state.selectedCity.id !== 'lviv') {
+      // Demo city landmark beacon click: fly in close to 3D buildings!
+      map.flyTo({ center: toLngLat(clicked.center), zoom: 16.0, pitch: 60, bearing: map.getBearing() + 25, duration: 900 });
+      showTransientPopup(toLngLat(clicked.center), `${clicked.emoji || '📍'} ${clicked.name}`, '', 2200);
+      return;
+    }
+
     if (state.mode === 'learn') {
       selectLearnItem(clicked, false);
       return;
@@ -941,7 +1190,6 @@
     if (!target) return;
 
     startTimerIfNeeded();
-
     if (state.solvedMap.has(clicked.id)) {
       showTransientPopup(lngLat, clicked.name, '', 1100);
       return;
@@ -951,8 +1199,7 @@
 
     if (clicked.id === target.id) {
       clearBeaconAndFlash();
-      const firstTry = state.attemptsOnCurrent === 0 && !state.revealedCurrent;
-      if (firstTry) state.streak += 1;
+      if (state.attemptsOnCurrent === 0 && !state.revealedCurrent) state.streak += 1;
       else state.streak = 0;
 
       const attemptBucket = state.revealedCurrent ? 4 : Math.min(4, state.attemptsOnCurrent + 1);
@@ -960,6 +1207,7 @@
       playTone('correct');
       spawnShockwave(lngLat);
       showTransientPopup(lngLat, `✓ ${target.name}`, 'cyber-popup-correct', 1100);
+      showSolvedIntel(target);
 
       state.currentIndex += 1;
       state.attemptsOnCurrent = 0;
@@ -967,11 +1215,8 @@
       syncQuizSource();
       updateStatsUI();
 
-      if (state.currentIndex >= state.queue.length) {
-        finishRound();
-      } else {
-        presentCurrentPrompt();
-      }
+      if (state.currentIndex >= state.queue.length) finishRound();
+      else presentCurrentPrompt();
     } else {
       state.attemptsOnCurrent += 1;
       state.streak = 0;
@@ -991,7 +1236,6 @@
       showTransientPopup(lngLat, msg, 'cyber-popup-wrong', 1450);
       showToast(msg, 'wrong', 1550);
 
-      // Authentic Seterra rule: after 3 wrong guesses, flash the 3D laser beacon (NO forced pan!)
       if (state.attemptsOnCurrent >= 3) {
         startFlashingTarget(target);
         elPromptHint.textContent = getHintText(target);
@@ -1031,7 +1275,7 @@
 
     if (state.mode === 'pin') {
       elPromptPrefix.textContent = tr('promptPin');
-      elPromptTarget.textContent = target.name;
+      animateCyberText(elPromptTarget, target.name);
       elQuizActions.hidden = false;
       elChoicePanel.hidden = true;
     } else if (state.mode === 'choice') {
@@ -1048,19 +1292,17 @@
     state.choiceLocked = false;
     syncQuizSource();
 
-    const bounds = itemToBoundsLngLat(target);
-    map.fitBounds(bounds, {
-      padding: { top: 165, bottom: 205, left: 60, right: 60 },
+    map.fitBounds(itemToBoundsLngLat(target), {
+      padding: { top: 165, bottom: 205, left: 60, right: 120 },
       maxZoom: state.entityKind === 'district' ? 13 : 16,
-      pitch: state.is3D ? 48 : 0,
+      pitch: state.is3D ? 56 : 0,
       duration: 500,
     });
 
     const pool = state.activeItems.length >= 4 ? state.activeItems : TOP100_STREETS;
     const sameGroup = pool.filter((s) => s.id !== target.id && (s.district || s.category) === (target.district || target.category));
     const others = pool.filter((s) => s.id !== target.id && (s.district || s.category) !== (target.district || target.category));
-    const distractors = [...shuffle(sameGroup), ...shuffle(others)].slice(0, 3);
-    const options = shuffle([target, ...distractors]);
+    const options = shuffle([target, ...[...shuffle(sameGroup), ...shuffle(others)].slice(0, 3)]);
 
     elChoiceGrid.innerHTML = '';
     options.forEach((opt) => {
@@ -1084,21 +1326,18 @@
       if (state.attemptsOnCurrent === 0) state.streak += 1;
       else state.streak = 0;
 
-      const att = Math.min(4, state.attemptsOnCurrent + 1);
-      state.solvedMap.set(target.id, att);
+      state.solvedMap.set(target.id, Math.min(4, state.attemptsOnCurrent + 1));
       playTone('correct');
       spawnShockwave(toLngLat(target.center));
+      showSolvedIntel(target);
       updateStatsUI();
 
       setTimeout(() => {
         state.currentIndex += 1;
         state.attemptsOnCurrent = 0;
         syncQuizSource();
-        if (state.currentIndex >= state.queue.length) {
-          finishRound();
-        } else {
-          presentCurrentPrompt();
-        }
+        if (state.currentIndex >= state.queue.length) finishRound();
+        else presentCurrentPrompt();
       }, 520);
     } else {
       state.attemptsOnCurrent += 1;
@@ -1114,33 +1353,96 @@
     }
   }
 
+  function renderLearnTelemetry(cells) {
+    if (!cells || !cells.length) {
+      elLearnTelemetry.hidden = true;
+      return;
+    }
+    elLearnTelemetry.innerHTML = cells
+      .map((c) => `<div class="tel-cell"><span class="tel-label">${c.label}</span><strong class="tel-value">${c.value}</strong></div>`)
+      .join('');
+    elLearnTelemetry.hidden = false;
+  }
+
   function selectLearnItem(item, zoomTo = true) {
     state.selectedLearnId = item.id;
     syncQuizSource();
 
+    const intel = computeSpatialIntel(item);
     const kicker =
-      state.entityKind === 'district' ? 'Адміністративний район' :
-        state.entityKind === 'point' ? (item.district ? `${item.district} район • Мікрорайон` : `${item.category || 'Визначне місце'}`) :
-          `${item.district} район${item.isCenter ? ' • Історичний центр' : ''}`;
+      state.entityKind === 'district' ? (state.lang === 'en' ? 'Administrative District' : 'Адміністративний район') :
+        state.entityKind === 'point' ? (item.district ? `${item.district} • ${state.lang === 'en' ? 'Microdistrict' : 'Мікрорайон'}` : (item.category || '')) :
+          `${item.district || ''}${item.isCenter ? (state.lang === 'en' ? ' • Historic Core' : ' • Історичний центр') : ''}`;
 
+    elLearnPhotoWrap.hidden = true;
     elLearnDistrict.textContent = kicker;
     elLearnTitle.textContent = item.emoji ? `${item.emoji} ${item.name}` : item.name;
     elLearnHint.textContent = item.hint || '';
+
+    const cells = [];
+    if (intel && intel.fromCenter) cells.push({ label: tr('lblFromCenter'), value: intel.fromCenter });
+    if (item.lengthM) cells.push({ label: tr('lblLength'), value: formatLength(item.lengthM) });
+    else if (intel && intel.nearestMicro) cells.push({ label: tr('lblNearMicro'), value: intel.nearestMicro.name });
+    if (intel && intel.axis) cells.push({ label: tr('lblAxis'), value: intel.axis });
+    if (intel && intel.nearestLandmark) {
+      cells.push({ label: tr('lblNearLand'), value: `${intel.nearestLandmark.name} (${formatDist(intel.nearestLandmark.dist)})` });
+    }
+    renderLearnTelemetry(cells.slice(0, 4));
+
     const tags = [];
-    if (item.lengthM) tags.push(`<span class="meta-tag">📏 ~${formatLength(item.lengthM)}</span>`);
-    if (item.isTop25) tags.push('<span class="meta-tag">⭐ Топ-25</span>');
+    if (item.isTop25) tags.push(`<span class="meta-tag">⭐ ${state.lang === 'en' ? 'Top 25 Icon' : 'Топ-25 головних'}</span>`);
     if (item.category) tags.push(`<span class="meta-tag">${item.category}</span>`);
+    if (item.center) tags.push(`<span class="meta-tag">📍 ${item.center[0].toFixed(4)}° N, ${item.center[1].toFixed(4)}° E</span>`);
     elLearnMeta.innerHTML = tags.join('');
+    elLearnExtraFact.hidden = true;
     elLearnCard.hidden = false;
 
     if (zoomTo) {
       map.fitBounds(itemToBoundsLngLat(item), {
-        padding: { top: 165, bottom: 130, left: 60, right: 60 },
+        padding: { top: 165, bottom: 130, left: 60, right: 120 },
         maxZoom: state.entityKind === 'district' ? 13 : 16,
-        pitch: state.is3D ? 48 : 0,
+        pitch: state.is3D ? 56 : 0,
         duration: 500,
       });
     }
+  }
+
+  function showCityDossierInLearnCard(ob, city) {
+    const stats = city.stats || ob.stats || {};
+    const fact = loc(city.funFact || ob.funFact);
+    const streets = ob.famousStreets || [];
+
+    elLearnDistrict.textContent = `${loc(ob.name)} • ${tr('statusSoon')}`;
+    elLearnTitle.textContent = loc(city.name);
+    elLearnHint.textContent = loc(ob.tagline);
+
+    const cells = [
+      { label: tr('lblFounded'), value: stats.founded || '—' },
+      { label: tr('lblPop'), value: loc(stats.population) || '—' },
+      { label: tr('lblWater'), value: loc(stats.waterway) || '—' },
+      { label: tr('lblGeo'), value: stats.areaKm2 ? `${stats.areaKm2} ${state.lang === 'uk' ? 'км²' : 'km²'} • ${stats.elevationM || 0}${state.lang === 'uk' ? 'м' : 'm'}` : '—' },
+    ];
+    renderLearnTelemetry(cells);
+
+    elLearnMeta.innerHTML = streets.map((s) => `<span class="street-chip">${loc(s)}</span>`).join('');
+    if (fact) {
+      elLearnExtraFact.textContent = `✦ ${fact}`;
+      elLearnExtraFact.hidden = false;
+    } else {
+      elLearnExtraFact.hidden = true;
+    }
+
+    elLearnPhotoWrap.hidden = true;
+    const wikiKey = city.wikiPage || ob.wikiPage;
+    if (wikiKey) {
+      fetchWikiLandmarkPhoto(wikiKey).then((photoUrl) => {
+        if (!photoUrl || !state.selectedCity || state.selectedCity.id !== city.id) return;
+        elLearnPhoto.src = photoUrl;
+        elLearnPhoto.alt = loc(city.name);
+        elLearnPhotoWrap.hidden = false;
+      });
+    }
+    elLearnCard.hidden = false;
   }
 
   function finishRound() {
@@ -1172,7 +1474,6 @@
     const bestKey = `lviv_best_${state.mode}_${state.preset}`;
     let prevBest = null;
     try { prevBest = JSON.parse(localStorage.getItem(bestKey)); } catch { prevBest = null; }
-
     const isNewBest = !prevBest || accuracy > prevBest.accuracy || (accuracy === prevBest.accuracy && state.elapsedSeconds < prevBest.time);
     if (isNewBest) {
       prevBest = { accuracy, time: state.elapsedSeconds };
@@ -1204,6 +1505,7 @@
   async function startRound(fitCamera = true) {
     stopTimer();
     clearBeaconAndFlash();
+    if (elSolvedIntelCard) elSolvedIntelCard.hidden = true;
 
     let resolved;
     try {
@@ -1233,6 +1535,7 @@
       elBtnToggleLabels.setAttribute('aria-pressed', 'false');
     }
 
+    syncMissionTriggerUI();
     syncQuizSource();
     refreshMarkerOverlays();
     updateStatsUI();
@@ -1243,7 +1546,39 @@
     }
   }
 
-  // MapLibre Interactive Events (single GPU-accelerated handler)
+  // Mission Deck Modal Builder
+  function renderMissionDeck() {
+    elMissionDialogKicker.textContent = tr('missionKicker');
+    elMissionDialogTitle.textContent = tr('missionTitle');
+    elMissionGrid.innerHTML = '';
+
+    MISSION_DECK.forEach((m) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `mission-card${state.preset === m.id ? ' is-active' : ''}`;
+      let best = null;
+      try { best = JSON.parse(localStorage.getItem(`lviv_best_${state.mode === 'learn' ? 'pin' : state.mode}_${m.id}`)); } catch { best = null; }
+      btn.innerHTML = `
+        <div class="mission-card-top">
+          <span class="mission-card-icon">${m.icon}</span>
+          <span class="mission-diff">${tr(m.diff)}</span>
+        </div>
+        <span class="mission-card-name">${loc(m)}</span>
+        <div class="mission-card-meta">
+          <span>${m.count}</span>
+          <span>${best ? `${tr('bestLabel')} ${best.accuracy}%` : '—'}</span>
+        </div>
+      `;
+      btn.addEventListener('click', () => {
+        state.preset = m.id;
+        elMissionDialog.close();
+        startRound(true);
+      });
+      elMissionGrid.appendChild(btn);
+    });
+  }
+
+  // MapLibre Interactive Events
   function queryTopItem(point) {
     const activePickLayers = PICK_LAYERS.filter((id) => map.getLayer(id));
     if (!activePickLayers.length) return null;
@@ -1264,9 +1599,7 @@
     map.getCanvas().style.cursor = item ? 'pointer' : 'grab';
 
     if (item && state.mode === 'learn' && !state.showLearnLabels) {
-      if (!hoverPopup) {
-        hoverPopup = new maplibregl.Popup({ closeButton: false, closeOnClick: false, offset: 12 });
-      }
+      if (!hoverPopup) hoverPopup = new maplibregl.Popup({ closeButton: false, closeOnClick: false, offset: 12 });
       hoverPopup.setLngLat(e.lngLat).setText(item.name).addTo(map);
     } else if (hoverPopup) {
       hoverPopup.remove();
@@ -1274,10 +1607,7 @@
   });
 
   map.on('mouseout', () => {
-    if (state.hoveredItemId) {
-      state.hoveredItemId = null;
-      syncQuizSource();
-    }
+    if (state.hoveredItemId) { state.hoveredItemId = null; syncQuizSource(); }
     if (hoverPopup) hoverPopup.remove();
   });
 
@@ -1292,7 +1622,6 @@
     const q = elDirectorySearch.value.trim().toLowerCase();
     const dist = elDirectoryDistrict.value;
     elDirectoryTitle.textContent = `${getPresetLabel(state.preset)} (${state.activeItems.length})`;
-
     const showDistrictFilter = state.entityKind === 'street' || state.preset === 'microdistricts';
     elDirectoryDistrict.hidden = !showDistrictFilter;
 
@@ -1310,9 +1639,8 @@
       );
     });
 
-    const slice = filtered.slice(0, 200);
     elDirectoryList.innerHTML = '';
-    slice.forEach((it) => {
+    filtered.slice(0, 200).forEach((it) => {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'dir-item';
@@ -1343,20 +1671,14 @@
   function exportCsv() {
     const header = ['id', 'name', 'district_or_category', 'lat', 'lon', 'hint'];
     const rows = state.activeItems.map((s) => [
-      s.id,
-      `"${(s.name || '').replace(/"/g, '""')}"`,
-      `"${(s.district || s.category || '').replace(/"/g, '""')}"`,
-      s.center[0],
-      s.center[1],
-      `"${(s.hint || '').replace(/"/g, '""')}"`,
+      s.id, `"${(s.name || '').replace(/"/g, '""')}"`, `"${(s.district || s.category || '').replace(/"/g, '""')}"`,
+      s.center[0], s.center[1], `"${(s.hint || '').replace(/"/g, '""')}"`,
     ].join(','));
-
     const csv = '\uFEFF' + [header.join(','), ...rows].join('\n');
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
+    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
     const a = document.createElement('a');
     a.href = url;
-    a.download = `lviv_${state.preset.replace(/[^a-z0-9]/gi, '_')}.csv`;
+    a.download = `ua_${state.preset.replace(/[^a-z0-9]/gi, '_')}.csv`;
     document.body.appendChild(a);
     a.click();
     a.remove();
@@ -1379,12 +1701,8 @@
     localStorage.setItem('lviv_quiz_theme', state.theme);
     elIconMoon.hidden = state.theme === 'dark';
     elIconSun.hidden = state.theme !== 'dark';
-    if (window.uaMap3D && window.uaMap3D.setTheme) {
-      window.uaMap3D.setTheme(state.theme);
-    }
-    if (state.view === 'quiz') {
-      applyMapStyle();
-    }
+    if (window.uaMap3D && window.uaMap3D.setTheme) window.uaMap3D.setTheme(state.theme);
+    if (state.view === 'quiz') applyMapStyle();
   }
 
   function applySoundUI() {
@@ -1393,22 +1711,20 @@
     elIconSoundOff.hidden = state.soundEnabled;
   }
 
-  // Event Listeners (Quiz)
-  elPreset.addEventListener('change', () => {
-    state.preset = elPreset.value;
-    startRound(true);
+  // Event Listeners (Cockpit)
+  elBtnMissionDeck.addEventListener('click', () => {
+    renderMissionDeck();
+    elMissionDialog.showModal();
   });
-
+  elPreset.addEventListener('change', () => { state.preset = elPreset.value; startRound(true); });
   elModeTabs.forEach((tab) => tab.addEventListener('click', () => setMode(tab.dataset.mode)));
   elBtnRestart.addEventListener('click', () => startRound(true));
-
   elBtnHint.addEventListener('click', () => {
     const target = getCurrentTarget();
     if (!target) return;
     elPromptHint.textContent = getHintText(target);
     elPromptHint.hidden = false;
   });
-
   elBtnReveal.addEventListener('click', () => {
     const target = getCurrentTarget();
     if (!target) return;
@@ -1420,9 +1736,9 @@
     elPromptHint.textContent = getHintText(target);
     elPromptHint.hidden = false;
     map.fitBounds(itemToBoundsLngLat(target), {
-      padding: { top: 165, bottom: 90, left: 60, right: 60 },
+      padding: { top: 165, bottom: 90, left: 60, right: 120 },
       maxZoom: state.entityKind === 'district' ? 13 : 16,
-      pitch: state.is3D ? 48 : 0,
+      pitch: state.is3D ? 56 : 0,
       duration: 600,
     });
   });
@@ -1431,15 +1747,19 @@
     state.is3D = !state.is3D;
     localStorage.setItem('ua_quiz_3d', String(state.is3D));
     update3DButtonUI();
-    map.easeTo({
-      pitch: state.is3D ? 48 : 0,
-      bearing: state.is3D ? -12 : 0,
-      duration: 550,
-    });
+    map.easeTo({ pitch: state.is3D ? 56 : 0, bearing: state.is3D ? -14 : 0, duration: 550 });
     if (map.getLayer('3d-buildings')) {
-      map.setPaintProperty('3d-buildings', 'fill-extrusion-opacity', state.is3D ? (state.theme === 'dark' ? 0.62 : 0.55) : 0);
+      map.setPaintProperty('3d-buildings', 'fill-extrusion-opacity', state.is3D ? (state.theme === 'dark' ? 0.68 : 0.56) : 0);
     }
     syncQuizSource();
+  });
+
+  elBtnOrbit.addEventListener('click', () => {
+    if (state.isOrbiting) stopOrbit();
+    else {
+      if (!state.is3D) elBtn3DTilt.click();
+      startOrbit();
+    }
   });
 
   elBtnBasemap.addEventListener('click', () => {
@@ -1450,21 +1770,18 @@
 
   elBtnZoomAll.addEventListener('click', () => fitToItems(state.activeItems, true));
   elBtnZoomCenter.addEventListener('click', () => {
-    map.flyTo({ center: [24.0305, 49.8415], zoom: 15.2, pitch: state.is3D ? 52 : 0, bearing: state.is3D ? -14 : 0, duration: 650 });
+    map.flyTo({ center: [24.0305, 49.8415], zoom: 15.6, pitch: state.is3D ? 60 : 0, bearing: state.is3D ? -18 : 0, duration: 750 });
   });
-
   elBtnLandmarks.addEventListener('click', () => {
     state.showLandmarks = !state.showLandmarks;
     elBtnLandmarks.setAttribute('aria-pressed', String(state.showLandmarks));
     refreshMarkerOverlays();
   });
-
   elBtnToggleLabels.addEventListener('click', () => {
     state.showLearnLabels = !state.showLearnLabels;
     elBtnToggleLabels.setAttribute('aria-pressed', String(state.showLearnLabels));
     refreshMarkerOverlays();
   });
-
   elBtnLearnClose.addEventListener('click', () => { elLearnCard.hidden = true; });
   elBtnSound.addEventListener('click', () => {
     state.soundEnabled = !state.soundEnabled;
@@ -1488,15 +1805,13 @@
     elPreset.value = 'mistakes';
     startRound(true);
   });
-  [elResultDialog, elDirectoryDialog].forEach((dlg) => {
+  [elResultDialog, elDirectoryDialog, elMissionDialog].forEach((dlg) => {
     dlg.addEventListener('close', () => { dlg.returnValue = ''; });
   });
 
   document.addEventListener('keydown', (e) => {
-    if (e.metaKey || e.ctrlKey || e.altKey || e.target.matches('input, select, textarea') || elResultDialog.open || elDirectoryDialog.open) return;
-    if (state.view === 'quiz' && state.mode === 'pin' && (e.key.toLowerCase() === 'h' || e.key.toLowerCase() === 'р')) {
-      elBtnHint.click();
-    }
+    if (e.metaKey || e.ctrlKey || e.altKey || e.target.matches('input, select, textarea') || elResultDialog.open || elDirectoryDialog.open || elMissionDialog.open) return;
+    if (state.view === 'quiz' && state.mode === 'pin' && (e.key.toLowerCase() === 'h' || e.key.toLowerCase() === 'р')) elBtnHint.click();
   });
 
   // =========================================================
@@ -1544,23 +1859,26 @@
   function selectLocation(ob, city = null, zoomMap = true) {
     if (!ob) return;
     const chosenCity = city || ob.cities.find((c) => c.isCenter) || ob.cities[0];
-    const changedOblast = !state.selectedOblast || state.selectedOblast.id !== ob.id;
+    const changedCity = !state.selectedCity || state.selectedCity.id !== chosenCity.id;
     state.selectedOblast = ob;
     state.selectedCity = chosenCity;
 
-    // 1. Dynamic theme colors + unique 3D architectural hologram
+    // 1. Dynamic theme colors + unique 3D monument
     elHubView.style.setProperty('--hub-accent', ob.accent);
     elHubView.style.setProperty('--hub-accent2', ob.accent2);
     elHubView.style.setProperty('--hub-tint', ob.bgTint || '#091120');
-    if (window.hub3d && window.hub3d.setScene) {
-      window.hub3d.setScene(ob.model3d, ob.accent, ob.accent2);
-    }
+    if (window.hub3d && window.hub3d.setScene) window.hub3d.setScene(ob.model3d, ob.accent, ob.accent2);
 
-    // 2. Showcase Dock info
-    const isReady = chosenCity && chosenCity.status === 'ready';
+    // 2. Enriched urban features (city overrides oblast defaults!)
+    const isReady = chosenCity.status === 'ready';
+    const stats = chosenCity.stats || ob.stats || {};
+    const landmarks = chosenCity.landmarks || ob.landmarks || [];
+    const funFact = loc(chosenCity.funFact || ob.funFact);
+    const streets = ob.famousStreets || [];
+
     elHubKicker.textContent = loc(ob.name);
-    elHubTitle.textContent = chosenCity ? loc(chosenCity.name) : loc(ob.name);
-    const coords = chosenCity ? chosenCity.coords : ob.center;
+    elHubTitle.textContent = loc(chosenCity.name);
+    const coords = chosenCity.coords || ob.center;
     elHeroCoords.textContent = `${coords[0].toFixed(4)}° N • ${coords[1].toFixed(4)}° E`;
     elHubSubtitle.textContent = loc(ob.tagline);
     elModelBadge.textContent = loc(ob.modelLabel);
@@ -1568,27 +1886,39 @@
     elHeroStatusPill.classList.toggle('is-ready', Boolean(isReady));
     elBtnLaunchCity.textContent = isReady ? tr('startQuiz') : tr('previewCity');
 
-    elHeroLandmarks.innerHTML = (ob.landmarks || [])
-      .map((lm, idx) => `<span class="landmark-chip" style="animation-delay:${idx * 40}ms">${lm.icon} ${loc(lm)}</span>`)
-      .join('');
+    elHeroVibeTags.innerHTML = (ob.vibeTags || []).map((t) => `<span class="vibe-tag">${loc(t)}</span>`).join('');
+    elLblFounded.textContent = tr('lblFounded');
+    elLblPop.textContent = tr('lblPop');
+    elLblWater.textContent = tr('lblWater');
+    elLblGeo.textContent = tr('lblGeo');
+    elStatFounded.textContent = stats.founded || '—';
+    elStatPop.textContent = loc(stats.population) || '—';
+    elStatWater.textContent = loc(stats.waterway) || '—';
+    elStatGeo.textContent = stats.areaKm2 ? `${stats.areaKm2} ${state.lang === 'uk' ? 'км²' : 'km²'} • ${stats.elevationM || 0}${state.lang === 'uk' ? 'м' : 'm'}` : '—';
+
+    elHeroLandmarks.innerHTML = landmarks.map((lm, idx) => `<span class="landmark-chip" style="animation-delay:${idx * 35}ms">${lm.icon} ${loc(lm)}</span>`).join('');
+    elHeroStreetsStrip.innerHTML = streets.map((s) => `<span class="street-chip">${loc(s)}</span>`).join('');
+    elHeroFunFact.textContent = funFact ? `✦ ${funFact}` : '';
+    elHeroFunFact.hidden = !funFact;
 
     elCityPillsLabel.textContent = tr('citiesLabel');
     elCityPills.innerHTML = '';
     ob.cities.forEach((c) => {
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = `city-pill-btn${chosenCity && c.id === chosenCity.id ? ' active' : ''}`;
+      btn.className = `city-pill-btn${c.id === chosenCity.id ? ' active' : ''}`;
       btn.textContent = `${c.status === 'ready' ? '★ ' : ''}${loc(c.name)}`;
       btn.addEventListener('click', () => selectLocation(ob, c, false));
       elCityPills.appendChild(btn);
     });
 
-    // 3. Dynamic photo backdrop crossfade
-    if (changedOblast) {
+    // 3. Dynamic image crossfade
+    if (changedCity) {
       const myToken = ++bgSwapToken;
       crossfadeHeroImage(satelliteTileUrl(coords[0], coords[1], 13));
-      if (ob.wikiPage) {
-        fetchWikiLandmarkPhoto(ob.wikiPage).then((photoUrl) => {
+      const wikiKey = chosenCity.wikiPage || ob.wikiPage;
+      if (wikiKey) {
+        fetchWikiLandmarkPhoto(wikiKey).then((photoUrl) => {
           if (!photoUrl || myToken !== bgSwapToken) return;
           const img = new Image();
           img.onload = () => { if (myToken === bgSwapToken) crossfadeHeroImage(photoUrl); };
@@ -1597,7 +1927,7 @@
       }
     }
 
-    // 4. Sync 3D Ukraine Map selection & beacons
+    // 4. Sync 3D Ukraine map
     if (window.uaMap3D) {
       window.uaMap3D.selectOblast(ob.id, chosenCity.id, zoomMap);
       if (zoomMap) {
@@ -1610,7 +1940,6 @@
   function renderHubSearch() {
     const q = elHubSearch.value.trim().toLowerCase();
     if (!q) { elHubSearchResults.hidden = true; elHubSearchResults.innerHTML = ''; return; }
-
     const hits = [];
     UKRAINE_REGISTRY.forEach((ob) => {
       if (ob.name.uk.toLowerCase().includes(q) || ob.name.en.toLowerCase().includes(q)) {
@@ -1658,6 +1987,7 @@
     elUaMapTip.textContent = !elBtnUaReset.hidden ? tr('mapTipOblast') : tr('mapTipDefault');
 
     elBtnBackHub.textContent = tr('backToMap');
+    elMissionKicker.textContent = tr('missionKicker');
     const modeMap = { pin: 'modePin', choice: 'modeChoice', learn: 'modeLearn' };
     elModeTabs.forEach((t) => { t.textContent = tr(modeMap[t.dataset.mode]); });
     const listLbl = elBtnList.querySelector('.btn-label');
@@ -1669,35 +1999,35 @@
     elBtnZoomCenter.textContent = tr('zoomCenter');
     elBtnLandmarks.textContent = tr('landmarksBtn');
     elBtnToggleLabels.textContent = tr('labelsBtn');
+    elBtnOrbit.textContent = tr('orbitBtn');
     const statLabels = document.querySelectorAll('.stat-label');
     if (statLabels[0]) statLabels[0].textContent = tr('statProgress');
     if (statLabels[1]) statLabels[1].textContent = tr('statAccuracy');
     if (statLabels[2]) statLabels[2].textContent = tr('statTime');
     updateBasemapButtonUI();
     update3DButtonUI();
+    syncMissionTriggerUI();
 
-    if (window.uaMap3D && window.uaMap3D.setLang) {
-      window.uaMap3D.setLang(state.lang);
-    }
-    if (state.selectedOblast) {
-      selectLocation(state.selectedOblast, state.selectedCity, false);
-    }
+    if (window.uaMap3D && window.uaMap3D.setLang) window.uaMap3D.setLang(state.lang);
+    if (state.selectedOblast) selectLocation(state.selectedOblast, state.selectedCity, false);
     if (state.view === 'quiz' && state.selectedCity) {
       elQuizCityTitle.textContent = loc(state.selectedCity.name);
       elQuizCitySub.textContent = loc(state.selectedOblast.name);
       if (state.selectedCity.id === 'lviv') presentCurrentPrompt();
       else {
-        elPromptPrefix.textContent = tr('demoPrefix');
-        elPromptTarget.textContent = `${loc(state.selectedCity.name)} (${loc(state.selectedOblast.name)})`;
-        elPromptHint.textContent = tr('demoHint');
+        elPromptPrefix.textContent = tr('previewPrefix');
+        elPromptTarget.textContent = loc(state.selectedCity.name);
+        showCityDossierInLearnCard(state.selectedOblast, state.selectedCity);
       }
     }
   }
 
   function openHub() {
     stopTimer();
+    stopOrbit();
     clearBeaconAndFlash();
     if (hoverPopup) hoverPopup.remove();
+    if (elSolvedIntelCard) elSolvedIntelCard.hidden = true;
     state.view = 'hub';
     elQuizView.hidden = true;
     elHubView.hidden = false;
@@ -1711,15 +2041,17 @@
     state.selectedOblast = oblast;
     state.selectedCity = city;
     state.view = 'quiz';
+    stopOrbit();
 
     elHubView.hidden = true;
     elQuizView.hidden = false;
+    elQuizView.style.setProperty('--city-accent', oblast.accent || '#38bdf8');
+    elQuizView.style.setProperty('--city-accent2', oblast.accent2 || '#10b981');
 
     const isLviv = city.id === 'lviv';
-    elQuizCityEmoji.textContent = isLviv ? '🦁' : '🏙';
     elQuizCityTitle.textContent = loc(city.name);
     elQuizCitySub.textContent = loc(oblast.name);
-    elPreset.hidden = !isLviv;
+    elBtnMissionDeck.hidden = !isLviv;
     document.querySelector('.mode-tabs').hidden = !isLviv;
     elBtnList.hidden = !isLviv;
     elBtnRestart.hidden = !isLviv;
@@ -1732,32 +2064,46 @@
       if (isLviv) {
         await startRound(true);
       } else {
+        // Rich Interactive 3D Landmark Preview for all 43 non-Lviv cities!
         stopTimer();
         clearBeaconAndFlash();
-        state.activeItems = [];
-        state.itemById.clear();
+        if (elSolvedIntelCard) elSolvedIntelCard.hidden = true;
+        const marks = city.landmarks || oblast.landmarks || [];
+        state.entityKind = 'point';
+        state.activeItems = marks.map((lm, i) => ({
+          id: `prev-${city.id}-${i}`,
+          name: loc(lm),
+          emoji: lm.icon,
+          center: lm.coords,
+          category: loc(city.name),
+          hint: loc(oblast.tagline),
+        }));
+        state.itemById = new Map(state.activeItems.map((it) => [it.id, it]));
         state.queue = [];
         state.showLandmarks = false;
         elBtnLandmarks.setAttribute('aria-pressed', 'false');
-        refreshMarkerOverlays();
-        syncQuizSource();
         elQuizActions.hidden = true;
         elHudStats.hidden = true;
         elHudProgressFill.style.inlineSize = '0%';
         elChoicePanel.hidden = true;
-        elLearnCard.hidden = true;
         elLegendPill.hidden = true;
         elBtnToggleLabels.hidden = true;
-        elPromptPrefix.textContent = tr('demoPrefix');
-        elPromptTarget.textContent = `${loc(city.name)} (${loc(oblast.name)})`;
-        elPromptHint.textContent = tr('demoHint');
-        elPromptHint.hidden = false;
+        elPromptPrefix.textContent = tr('previewPrefix');
+        animateCyberText(elPromptTarget, loc(city.name));
+        elPromptHint.hidden = true;
+
+        syncQuizSource();
+        refreshMarkerOverlays();
+        showCityDossierInLearnCard(oblast, city);
+
         map.jumpTo({
           center: toLngLat(city.coords),
-          zoom: (city.zoom || 12) + 0.5,
-          pitch: state.is3D ? 48 : 0,
-          bearing: state.is3D ? -12 : 0,
+          zoom: Math.max((city.zoom || 12.2) + 1.4, 13.8),
+          pitch: state.is3D ? 60 : 0,
+          bearing: state.is3D ? -20 : 0,
         });
+        updateCameraTelemetry();
+        if (state.is3D) startOrbit();
       }
     }, 60);
   }
@@ -1765,9 +2111,7 @@
   // Hub Listeners
   elBtnHubTheme.addEventListener('click', () => applyTheme(state.theme === 'light' ? 'dark' : 'light'));
   elLangBtns.forEach((btn) => btn.addEventListener('click', () => applyLanguage(btn.dataset.lang)));
-  if (elBtnQuizLang) {
-    elBtnQuizLang.addEventListener('click', () => applyLanguage(state.lang === 'uk' ? 'en' : 'uk'));
-  }
+  if (elBtnQuizLang) elBtnQuizLang.addEventListener('click', () => applyLanguage(state.lang === 'uk' ? 'en' : 'uk'));
   elHubSearch.addEventListener('input', renderHubSearch);
   document.addEventListener('click', (e) => {
     if (!e.target.closest('.hub-search-wrap')) elHubSearchResults.hidden = true;
@@ -1782,7 +2126,7 @@
   });
   elBtnBackHub.addEventListener('click', openHub);
 
-  // Boot Futuristic 3D Hub
+  // Boot Futuristic 3D Experience
   applySoundUI();
   applyTheme(state.theme);
   if (window.uaMap3D) {

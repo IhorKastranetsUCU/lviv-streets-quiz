@@ -89,9 +89,32 @@
             </div>
             <h2 id="hub-title">Львів</h2>
             <div class="hero-coords" id="hero-coords">49.8397° N • 24.0297° E</div>
+            <div class="vibe-tags-row" id="hero-vibe-tags"></div>
             <p class="showcase-tagline" id="hub-subtitle">Архітектурна столиця Галичини, бруківка та спадщина ЮНЕСКО</p>
 
+            <!-- 4-Cell Urban Telemetry Grid -->
+            <div class="telemetry-grid" id="hub-telemetry-grid">
+              <div class="tel-cell">
+                <span class="tel-label" id="lbl-founded">Засновано</span>
+                <strong class="tel-value" id="stat-founded">1256</strong>
+              </div>
+              <div class="tel-cell">
+                <span class="tel-label" id="lbl-pop">Населення</span>
+                <strong class="tel-value" id="stat-pop">717 тис.</strong>
+              </div>
+              <div class="tel-cell">
+                <span class="tel-label" id="lbl-water">Водойма</span>
+                <strong class="tel-value" id="stat-water">р. Полтва</strong>
+              </div>
+              <div class="tel-cell">
+                <span class="tel-label" id="lbl-geo">Площа / Висота</span>
+                <strong class="tel-value" id="stat-geo">149 км² • 296 м</strong>
+              </div>
+            </div>
+
             <div class="hero-landmarks" id="hero-landmarks" aria-label="Головні пам’ятки"></div>
+            <div class="streets-strip" id="hero-streets-strip"></div>
+            <div class="geo-fact-box" id="hero-fun-fact"></div>
 
             <div class="city-pills-section" id="city-pills-section">
               <span class="city-pills-label" id="city-pills-label">Міста області:</span>
@@ -107,125 +130,148 @@
     </div>
   </section>
 
-  <!-- Interactive Quiz View -->
+  <!-- Interactive 3D Futuristic Tactical Cockpit Quiz View -->
   <div class="app-shell" id="quiz-view" hidden>
-    <!-- Top Navigation Bar -->
-    <header class="topbar">
-      <div class="brand">
-        <button type="button" id="btn-back-hub" class="back-btn" title="Повернутися до вибору області та міста">
-          ← Міста
-        </button>
-        <span class="brand-badge" aria-hidden="true" id="quiz-city-emoji">🦁</span>
-        <div class="brand-text">
-          <h1 id="quiz-city-title">Знання Львова</h1>
-          <span class="brand-sub" id="quiz-city-sub">Тренажер у стилі Seterra</span>
-        </div>
-      </div>
+    <main class="stage">
+      <!-- Full-bleed 3D Map Canvas -->
+      <div class="map-wrapper">
+        <div id="map" role="application" aria-label="3D інтерактивна карта міста"></div>
 
-      <div class="topbar-controls">
-        <div class="control-group">
-          <label for="preset-select" class="sr-only">Категорія</label>
-          <select id="preset-select" class="select-control" title="Оберіть тему для вивчення">
-            <optgroup label="Головні вулиці">
+        <!-- Subtle Sci-Fi Viewport Corner Reticles -->
+        <div class="viewport-corners" aria-hidden="true">
+          <i class="vc vc-tl"></i><i class="vc vc-tr"></i><i class="vc vc-bl"></i><i class="vc vc-br"></i>
+        </div>
+
+        <!-- 3-Zone Sculpted Holographic Cockpit HUD -->
+        <div class="cockpit-hud">
+          <!-- LEFT POD: City + 3D Holo Crystal + Mission Deck Launcher -->
+          <div class="cockpit-pod cockpit-left">
+            <div class="pod-row">
+              <button type="button" id="btn-back-hub" class="back-btn" title="Повернутися на 3D-карту України">
+                ← Карта
+              </button>
+              <div class="holo-cube-wrap" aria-hidden="true">
+                <div class="holo-cube">
+                  <span></span><span></span><span></span><span></span>
+                </div>
+              </div>
+              <div class="brand-text">
+                <h1 id="quiz-city-title">Львів</h1>
+                <span class="brand-sub" id="quiz-city-sub">Львівська область</span>
+              </div>
+            </div>
+
+            <button type="button" id="btn-mission-deck" class="mission-trigger" title="Обрати місію / категорію">
+              <span class="mission-trigger-icon" id="mission-deck-icon">🛣</span>
+              <span class="mission-trigger-text">
+                <span class="mission-kicker" id="mission-kicker">Місія</span>
+                <strong id="mission-deck-label">Топ-100 популярних вулиць</strong>
+              </span>
+              <span class="mission-chevron" aria-hidden="true">▾</span>
+            </button>
+
+            <!-- Hidden synced <select> kept for backwards-compatible preset state -->
+            <select id="preset-select" hidden aria-hidden="true">
               <option value="top100" selected>Топ-100 популярних вулиць</option>
               <option value="top25">Топ-25 головних (старт)</option>
               <option value="center">Історичний центр (29)</option>
               <option value="streets_all">Усі вулиці Львова (1291)</option>
-            </optgroup>
-            <optgroup label="Географія та місця">
               <option value="districts">6 районів Львова</option>
               <option value="microdistricts">40 мікрорайонів і місцевостей</option>
               <option value="landmarks">36 визначних місць</option>
-            </optgroup>
-            <optgroup label="Усі вулиці за районом">
               <option value="dist_streets:Галицький">Галицький район (237)</option>
               <option value="dist_streets:Франківський">Франківський район (160)</option>
               <option value="dist_streets:Личаківський">Личаківський район (281)</option>
               <option value="dist_streets:Шевченківський">Шевченківський район (328)</option>
               <option value="dist_streets:Залізничний">Залізничний район (222)</option>
               <option value="dist_streets:Сихівський">Сихівський район (112)</option>
-            </optgroup>
-            <option value="mistakes" hidden>Робота над помилками</option>
-          </select>
-        </div>
-
-        <div class="mode-tabs" role="tablist" aria-label="Режим гри">
-          <button type="button" class="mode-tab active" data-mode="pin" role="tab" aria-selected="true" title="Класичний режим Seterra: показується назва вулиці, знайдіть її на карті">
-            Знайти
-          </button>
-          <button type="button" class="mode-tab" data-mode="choice" role="tab" aria-selected="false" title="Вулиця підсвічується на карті, оберіть правильну назву з 4 варіантів">
-            4 варіанти
-          </button>
-          <button type="button" class="mode-tab" data-mode="learn" role="tab" aria-selected="false" title="Режим навчання: натискайте на будь-яку вулицю, щоб вивчити її">
-            Вивчення
-          </button>
-        </div>
-      </div>
-
-      <div class="topbar-actions">
-        <button type="button" id="btn-quiz-lang" class="icon-btn lang-mini-btn" title="UA / EN" aria-label="Змінити мову">UA</button>
-        <button type="button" id="btn-list" class="icon-btn" title="Список усіх 100 вулиць та експорт" aria-label="Список вулиць">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
-          <span class="btn-label">Список</span>
-        </button>
-        <button type="button" id="btn-sound" class="icon-btn" title="Звукові ефекти" aria-label="Перемкнути звук" aria-pressed="true">
-          <svg id="icon-sound-on" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
-          <svg id="icon-sound-off" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" hidden><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
-        </button>
-        <button type="button" id="btn-theme" class="icon-btn" title="Світла / темна тема" aria-label="Змінити тему">
-          <svg id="icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
-          <svg id="icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" hidden><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
-        </button>
-        <button type="button" id="btn-restart" class="primary-btn" title="Почати раунд заново">
-          Заново
-        </button>
-      </div>
-    </header>
-
-    <!-- Main Interactive Map Stage -->
-    <main class="stage">
-      <!-- Seterra Floating Cyber HUD Banner (Prompt + Live Stats + Energy Bar) -->
-      <section class="hud-bar" aria-live="polite">
-        <div class="hud-progress-track" aria-hidden="true">
-          <div class="hud-progress-fill" id="hud-progress-fill"></div>
-        </div>
-        <div class="hud-prompt-area" id="hud-prompt-area">
-          <span class="prompt-prefix" id="prompt-prefix">Натисніть на:</span>
-          <strong class="prompt-target" id="prompt-target">Завантаження карти…</strong>
-          <span class="prompt-hint-badge" id="prompt-hint-badge" hidden></span>
-        </div>
-
-        <div class="hud-right">
-          <div class="hud-actions" id="hud-quiz-actions">
-            <button type="button" id="btn-hint" class="subtle-btn" title="Показати район та орієнтир (не знімає бали)">
-              💡 Підказка
-            </button>
-            <button type="button" id="btn-reveal" class="subtle-btn" title="Підсвітити потрібну вулицю на карті">
-              👁 Показати
-            </button>
+              <option value="mistakes" hidden>Робота над помилками</option>
+            </select>
           </div>
 
-          <div class="hud-stats" id="hud-stats">
-            <span class="streak-pill" id="streak-pill" hidden>🔥 x2</span>
-            <div class="stat-pill" title="Прогрес">
-              <span class="stat-label">Прогрес</span>
-              <span class="stat-value" id="stat-progress">0 / 100</span>
+          <!-- CENTER POD: Holographic Target Scanner Visor -->
+          <section class="cockpit-pod cockpit-center" aria-live="polite">
+            <div class="visor-top-row">
+              <div class="mode-tabs" role="tablist" aria-label="Режим гри">
+                <button type="button" class="mode-tab active" data-mode="pin" role="tab" aria-selected="true">Знайти</button>
+                <button type="button" class="mode-tab" data-mode="choice" role="tab" aria-selected="false">4 варіанти</button>
+                <button type="button" class="mode-tab" data-mode="learn" role="tab" aria-selected="false">Вивчення</button>
+              </div>
+              <div class="hud-actions" id="hud-quiz-actions">
+                <button type="button" id="btn-hint" class="subtle-btn" title="Підказка (H)">💡 Підказка</button>
+                <button type="button" id="btn-reveal" class="subtle-btn" title="Показати на карті">👁 Показати</button>
+              </div>
             </div>
-            <div class="stat-pill" title="Точність (формула Seterra)">
-              <span class="stat-label">Точність</span>
-              <span class="stat-value" id="stat-accuracy">100%</span>
+
+            <div class="hud-prompt-area" id="hud-prompt-area">
+              <span class="reticle-icon" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <circle cx="12" cy="12" r="8"/><line x1="12" y1="2" x2="12" y2="6"/><line x1="12" y1="18" x2="12" y2="22"/>
+                  <line x1="2" y1="12" x2="6" y2="12"/><line x1="18" y1="12" x2="22" y2="12"/>
+                </svg>
+              </span>
+              <span class="prompt-prefix" id="prompt-prefix">Натисніть на:</span>
+              <strong class="prompt-target" id="prompt-target">Завантаження карти…</strong>
             </div>
-            <div class="stat-pill" title="Час">
-              <span class="stat-label">Час</span>
-              <span class="stat-value" id="stat-timer">00:00</span>
+
+            <span class="prompt-hint-badge" id="prompt-hint-badge" hidden></span>
+
+            <div class="hud-progress-track" aria-hidden="true">
+              <div class="hud-progress-fill" id="hud-progress-fill"></div>
+            </div>
+          </section>
+
+          <!-- RIGHT POD: SVG Radial Telemetry Gauges + System Controls -->
+          <div class="cockpit-pod cockpit-right">
+            <div class="hud-stats" id="hud-stats">
+              <span class="streak-pill" id="streak-pill" hidden>🔥 x2</span>
+
+              <div class="radial-stat" title="Прогрес">
+                <svg class="radial-svg" viewBox="0 0 36 36">
+                  <path class="radial-bg" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"/>
+                  <path class="radial-fg radial-progress" id="gauge-progress-circle" stroke-dasharray="100, 100" stroke-dashoffset="100" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"/>
+                </svg>
+                <div class="radial-meta">
+                  <span class="stat-label">Прогрес</span>
+                  <span class="stat-value" id="stat-progress">0 / 100</span>
+                </div>
+              </div>
+
+              <div class="radial-stat" title="Точність">
+                <svg class="radial-svg" viewBox="0 0 36 36">
+                  <path class="radial-bg" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"/>
+                  <path class="radial-fg radial-accuracy" id="gauge-accuracy-circle" stroke-dasharray="100, 100" stroke-dashoffset="0" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"/>
+                </svg>
+                <div class="radial-meta">
+                  <span class="stat-label">Точність</span>
+                  <span class="stat-value" id="stat-accuracy">100%</span>
+                </div>
+              </div>
+
+              <div class="stat-pill clock-pill" title="Час">
+                <span class="stat-label">Час</span>
+                <span class="stat-value" id="stat-timer">00:00</span>
+              </div>
+            </div>
+
+            <div class="topbar-actions">
+              <button type="button" id="btn-quiz-lang" class="icon-btn lang-mini-btn" title="UA / EN" aria-label="Змінити мову">UA</button>
+              <button type="button" id="btn-list" class="icon-btn" title="Список та експорт" aria-label="Список">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+                <span class="btn-label">Список</span>
+              </button>
+              <button type="button" id="btn-sound" class="icon-btn" title="Звукові ефекти" aria-label="Перемкнути звук" aria-pressed="true">
+                <svg id="icon-sound-on" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+                <svg id="icon-sound-off" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" hidden><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
+              </button>
+              <button type="button" id="btn-theme" class="icon-btn" title="Світла / темна тема" aria-label="Змінити тему">
+                <svg id="icon-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+                <svg id="icon-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" hidden><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+              </button>
+              <button type="button" id="btn-restart" class="primary-btn" title="Почати раунд заново">Заново</button>
             </div>
           </div>
         </div>
-      </section>
-
-      <!-- Map Container -->
-      <div class="map-wrapper">
-        <div id="map" role="application" aria-label="Інтерактивна карта вулиць Львова"></div>
 
         <!-- Multiple Choice Overlay (Choice Mode only) -->
         <div class="choice-panel" id="choice-panel" hidden>
@@ -233,47 +279,53 @@
           <div class="choice-grid" id="choice-grid"></div>
         </div>
 
-        <!-- Learn Info Card (Learn Mode only) -->
+        <!-- Upgraded 3D Holographic Location Dossier (Explore / Demo Cities) -->
         <aside class="learn-card" id="learn-card" hidden>
-          <div class="learn-card-header">
-            <div>
-              <span class="learn-district" id="learn-district">Галицький район</span>
-              <h2 class="learn-title" id="learn-title">Натисніть на будь-яку вулицю</h2>
-            </div>
-            <button type="button" id="btn-learn-close" class="close-mini" aria-label="Закрити картку">×</button>
+          <div class="learn-photo-wrap" id="learn-photo-wrap" hidden>
+            <img id="learn-photo" alt="" loading="lazy">
+            <div class="learn-photo-scrim"></div>
           </div>
-          <p class="learn-hint" id="learn-hint">У режимі вивчення ви можете наводити курсор або натискати на вулиці, щоб бачити їхні назви, райони та ключові орієнтири.</p>
-          <div class="learn-meta" id="learn-meta"></div>
+          <div class="learn-card-body">
+            <div class="learn-card-header">
+              <div>
+                <span class="learn-district" id="learn-district">Галицький район</span>
+                <h2 class="learn-title" id="learn-title">Натисніть на об’єкт</h2>
+              </div>
+              <button type="button" id="btn-learn-close" class="close-mini" aria-label="Закрити картку">×</button>
+            </div>
+            <p class="learn-hint" id="learn-hint">Оберіть будь-яку локацію на 3D-карті, щоб відкрити її просторове досьє.</p>
+            <div class="telemetry-grid learn-telemetry" id="learn-telemetry-grid" hidden></div>
+            <div class="learn-meta" id="learn-meta"></div>
+            <div class="geo-fact-box" id="learn-extra-fact" hidden></div>
+          </div>
         </aside>
 
-        <!-- Quick Camera & Layer Controls -->
-        <div class="map-floating-tools">
-          <button type="button" id="btn-3d-tilt" class="map-tool-btn" aria-pressed="true" title="3D / 2D перспектива">
-            🧊 3D
-          </button>
-          <button type="button" id="btn-basemap" class="map-tool-btn" aria-pressed="false" title="Перемкнути між схемою карти та супутником">
-            🛰 Супутник
-          </button>
-          <button type="button" id="btn-zoom-all" class="map-tool-btn" title="Показати весь Львів">
-            🗺 Весь Львів
-          </button>
-          <button type="button" id="btn-zoom-center" class="map-tool-btn" title="Наблизити Історичний центр">
-            🏛 Центр
-          </button>
-          <button type="button" id="btn-landmarks" class="map-tool-btn" aria-pressed="false" title="Показати/сховати 10 головних орієнтирів міста">
-            📍 Орієнтири
-          </button>
-          <button type="button" id="btn-toggle-labels" class="map-tool-btn" aria-pressed="false" hidden title="Показати підписи вулиць у режимі вивчення">
-            🏷 Підписи
-          </button>
+        <!-- Non-blocking Solved Spatial Intel Micro-Card -->
+        <div class="solved-intel-card" id="solved-intel-card" hidden>
+          <div class="solved-intel-title" id="solved-intel-title">✓ —</div>
+          <div class="solved-intel-row" id="solved-intel-row"></div>
         </div>
 
-        <!-- Seterra Color Legend -->
-        <div class="legend-pill" id="legend-pill" aria-label="Легенда спроб Seterra">
-          <span class="legend-item"><i class="dot dot-1"></i>1-ша</span>
-          <span class="legend-item"><i class="dot dot-2"></i>2-га</span>
-          <span class="legend-item"><i class="dot dot-3"></i>3-тя</span>
-          <span class="legend-item"><i class="dot dot-4"></i>4+</span>
+        <!-- Right-Edge Vertical Tactical Map Dock -->
+        <div class="map-floating-tools tactical-dock">
+          <button type="button" id="btn-3d-tilt" class="map-tool-btn" aria-pressed="true" title="3D / 2D перспектива">🧊 3D</button>
+          <button type="button" id="btn-orbit" class="map-tool-btn" aria-pressed="false" title="Плавний 360° обліт міста">🔄 Орбіта</button>
+          <button type="button" id="btn-basemap" class="map-tool-btn" aria-pressed="false" title="Схема / Супутник">🛰 Супутник</button>
+          <button type="button" id="btn-zoom-all" class="map-tool-btn" title="Показати все місто">🗺 Все місто</button>
+          <button type="button" id="btn-zoom-center" class="map-tool-btn" title="Наблизити Історичний центр">🏛 Центр</button>
+          <button type="button" id="btn-landmarks" class="map-tool-btn" aria-pressed="false" title="Орієнтири">📍 Орієнтири</button>
+          <button type="button" id="btn-toggle-labels" class="map-tool-btn" aria-pressed="false" hidden title="Підписи">🏷 Підписи</button>
+        </div>
+
+        <!-- Bottom-Left Legend + Live 3D Camera Telemetry -->
+        <div class="bottom-hud-left">
+          <div class="legend-pill" id="legend-pill" aria-label="Легенда спроб Seterra">
+            <span class="legend-item"><i class="dot dot-1"></i>1-ша</span>
+            <span class="legend-item"><i class="dot dot-2"></i>2-га</span>
+            <span class="legend-item"><i class="dot dot-3"></i>3-тя</span>
+            <span class="legend-item"><i class="dot dot-4"></i>4+</span>
+          </div>
+          <div class="camera-telemetry" id="camera-telemetry">PITCH 56° • HDG 348° • Z 13.0</div>
         </div>
 
         <!-- Floating Wrong-Click Feedback Toast -->
@@ -281,6 +333,22 @@
       </div>
     </main>
   </div>
+
+  <!-- 3D Futuristic Mission Deck Modal -->
+  <dialog id="mission-dialog" closedby="any" aria-labelledby="mission-dialog-title">
+    <div class="dialog-content dialog-wide">
+      <div class="dialog-header">
+        <div>
+          <span class="dialog-kicker" id="mission-dialog-kicker">Панель місій</span>
+          <h1 id="mission-dialog-title">Оберіть режим дослідження</h1>
+        </div>
+        <form method="dialog">
+          <button type="submit" class="close-btn" aria-label="Закрити">×</button>
+        </form>
+      </div>
+      <div class="mission-grid" id="mission-grid"></div>
+    </div>
+  </dialog>
 
   <!-- Round Complete Modal (Native <dialog> per modern-web-guidance) -->
   <dialog id="result-dialog" closedby="any" aria-labelledby="result-title">
