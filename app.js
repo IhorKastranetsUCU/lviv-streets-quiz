@@ -2,10 +2,64 @@
   'use strict';
 
   const UKRAINE_REGISTRY = window.UKRAINE_REGISTRY || [];
+  const UKRAINE_TOP100_CITIES = window.UKRAINE_TOP100_CITIES || [];
   const TOP100_STREETS = window.LVIV_STREETS_DATA || [];
   const DISTRICTS_DATA = window.LVIV_DISTRICTS_DATA || [];
   const MICRODISTRICTS_DATA = window.LVIV_MICRODISTRICTS_DATA || [];
   const LANDMARKS_DATA = window.LVIV_LANDMARKS_DATA || [];
+
+  // Merge all 100 cities by population into UKRAINE_REGISTRY oblasts
+  (function mergeTop100Cities() {
+    const byId = new Map(UKRAINE_REGISTRY.map((ob) => [ob.id, ob]));
+    const fmtUk = (n) => (n >= 1000000 ? `${(n / 1000000).toFixed(2).replace('.', ',')} млн` : `${Math.round(n / 1000)} тис.`);
+    const fmtEn = (n) => (n >= 1000000 ? `${(n / 1000000).toFixed(2)}M` : `${Math.round(n / 1000)}k`);
+
+    UKRAINE_TOP100_CITIES.forEach((tc) => {
+      const ob = byId.get(tc.oblastId);
+      if (!ob) return;
+      const existing = ob.cities.find(
+        (c) =>
+          c.name.uk.toLowerCase() === tc.nameUk.toLowerCase() ||
+          c.name.en.toLowerCase() === tc.nameEn.toLowerCase()
+      );
+      if (existing) {
+        existing.rank = tc.rank;
+        existing.pop2022 = tc.pop2022;
+        if (!existing.stats) existing.stats = {};
+        if (!existing.stats.population) {
+          existing.stats.population = { uk: fmtUk(tc.pop2022), en: fmtEn(tc.pop2022) };
+        }
+      } else {
+        const slug = tc.nameEn.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+        ob.cities.push({
+          id: `top100-${tc.rank}-${slug}`,
+          name: { uk: tc.nameUk, en: tc.nameEn },
+          isCenter: false,
+          status: 'soon',
+          coords: tc.coords,
+          zoom: 13,
+          rank: tc.rank,
+          pop2022: tc.pop2022,
+          wikiPage: tc.nameUk.replace(/ /g, '_'),
+          stats: {
+            founded: '—',
+            population: { uk: fmtUk(tc.pop2022), en: fmtEn(tc.pop2022) },
+            waterway: ob.stats && ob.stats.waterway,
+            areaKm2: null,
+            elevationM: null,
+          },
+          funFact: {
+            uk: `Місто #${tc.rank} в Україні за чисельністю населення (${tc.pop2022.toLocaleString('uk-UA')} жителів, 2022).`,
+            en: `Ranked #${tc.rank} in Ukraine by population (${tc.pop2022.toLocaleString('en-US')} residents, 2022).`,
+          },
+        });
+      }
+    });
+
+    UKRAINE_REGISTRY.forEach((ob) => {
+      ob.cities.sort((a, b) => (a.isCenter ? -1 : b.isCenter ? 1 : (a.rank || 999) - (b.rank || 999)));
+    });
+  })();
 
   const LVIV_CENTER = [49.84192, 24.03152]; // Rynok Square
 
@@ -1876,7 +1930,9 @@
     const funFact = loc(chosenCity.funFact || ob.funFact);
     const streets = ob.famousStreets || [];
 
-    elHubKicker.textContent = loc(ob.name);
+    elHubKicker.textContent = chosenCity.rank
+      ? `${loc(ob.name)} • #${chosenCity.rank} ${state.lang === 'uk' ? 'в Україні' : 'in Ukraine'}`
+      : loc(ob.name);
     elHubTitle.textContent = loc(chosenCity.name);
     const coords = chosenCity.coords || ob.center;
     elHeroCoords.textContent = `${coords[0].toFixed(4)}° N • ${coords[1].toFixed(4)}° E`;
@@ -1901,13 +1957,14 @@
     elHeroFunFact.textContent = funFact ? `✦ ${funFact}` : '';
     elHeroFunFact.hidden = !funFact;
 
-    elCityPillsLabel.textContent = tr('citiesLabel');
+    elCityPillsLabel.textContent = `${tr('citiesLabel')} (${ob.cities.length})`;
     elCityPills.innerHTML = '';
     ob.cities.forEach((c) => {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = `city-pill-btn${c.id === chosenCity.id ? ' active' : ''}`;
-      btn.textContent = `${c.status === 'ready' ? '★ ' : ''}${loc(c.name)}`;
+      const prefix = c.status === 'ready' ? '★ ' : (c.rank ? `#${c.rank} ` : '');
+      btn.textContent = `${prefix}${loc(c.name)}`;
       btn.addEventListener('click', () => selectLocation(ob, c, false));
       elCityPills.appendChild(btn);
     });
@@ -1956,11 +2013,12 @@
     if (!hits.length) {
       elHubSearchResults.innerHTML = `<div class="search-res-item"><span class="search-res-sub">${tr('noResults')}</span></div>`;
     } else {
-      hits.slice(0, 8).forEach((h) => {
+      hits.slice(0, 12).forEach((h) => {
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'search-res-item';
-        btn.innerHTML = `<span>${h.city.status === 'ready' ? '★ ' : ''}${h.label}</span><span class="search-res-sub">${h.sub}</span>`;
+        const rankTag = h.city && h.city.rank ? ` (#${h.city.rank})` : '';
+        btn.innerHTML = `<span>${h.city.status === 'ready' ? '★ ' : ''}${h.label}${rankTag}</span><span class="search-res-sub">${h.sub}</span>`;
         btn.addEventListener('click', () => {
           elHubSearch.value = '';
           elHubSearchResults.hidden = true;

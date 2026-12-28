@@ -323,29 +323,33 @@ h1, h2, .brand-text h1, .prompt-target, .launch-btn {
   position: absolute;
   inset-block-start: 0;
   inset-inline-start: 0;
+  z-index: 1;
   pointer-events: auto;
   appearance: none;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 5px 11px;
+  gap: 4px;
+  padding: 3px 8px;
   border-radius: 999px;
   background: rgb(6 12 28 / 0.86);
   backdrop-filter: blur(12px);
   border: 1.5px solid var(--pin-color);
   color: #f8fafc;
   font-family: "Unbounded", "Manrope", sans-serif;
-  font-size: 0.7rem;
+  font-size: 0.62rem;
   font-weight: 700;
   white-space: nowrap;
   cursor: pointer;
-  box-shadow: 0 0 18px color-mix(in srgb, var(--pin-color) 48%, transparent), 0 6px 20px rgb(0 0 0 / 0.5);
-  transition: background-color 0.16s ease, box-shadow 0.16s ease;
+  box-shadow: 0 0 14px color-mix(in srgb, var(--pin-color) 40%, transparent), 0 4px 14px rgb(0 0 0 / 0.48);
+  transition: background-color 0.16s ease, box-shadow 0.16s ease, padding 0.16s ease, font-size 0.16s ease;
   will-change: transform, opacity;
 }
 
 .ua-city-pin:hover,
 .ua-city-pin.is-selected {
+  z-index: 12;
+  padding: 5px 11px;
+  font-size: 0.72rem;
   background: var(--pin-color);
   color: #060b18;
   box-shadow: 0 0 26px var(--pin-color), 0 8px 24px rgb(0 0 0 / 0.55);
@@ -647,6 +651,9 @@ h1, h2, .brand-text h1, .prompt-target, .launch-btn {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
+  max-block-size: 98px;
+  overflow-y: auto;
+  padding-inline-end: 4px;
 }
 
 .city-pill-btn {
