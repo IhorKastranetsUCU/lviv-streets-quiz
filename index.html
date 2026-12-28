@@ -10,10 +10,13 @@
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
   <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 
-  <!-- Fonts -->
+  <!-- Fonts: Unbounded (editorial Cyrillic display) + Manrope (clean modern UI) -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Unbounded:wght@500;700;800&display=swap" rel="stylesheet">
+
+  <!-- Three.js for interactive 3D hero sculpture -->
+  <script defer src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
 
   <link rel="stylesheet" href="styles.css">
   <script defer src="data/ukraine_registry.js"></script>
@@ -21,6 +24,7 @@
   <script defer src="data/districts.js"></script>
   <script defer src="data/microdistricts.js"></script>
   <script defer src="data/landmarks.js"></script>
+  <script defer src="hub3d.js"></script>
   <script defer src="app.js"></script>
 </head>
 <body>
@@ -42,20 +46,31 @@
     </header>
 
     <div class="hub-container">
-      <div class="hub-hero">
-        <div class="hub-hero-text">
-          <span class="hub-kicker" id="hub-kicker">Крок 1 із 2 • Оберіть регіон</span>
-          <h2 id="hub-title">Оберіть область України</h2>
-          <p id="hub-subtitle">Спочатку оберіть область, потім місто — і переходьте до інтерактивної карти з вулицями, районами, мікрорайонами та визначними місцями.</p>
-        </div>
-        <div class="hub-hero-stats">
-          <div class="hero-stat">
-            <strong>26</strong>
-            <span>регіонів</span>
+      <!-- Dynamic Cinematic Hero Stage with 3D Object & Live Landmarks -->
+      <div class="hub-hero" id="hub-hero">
+        <div class="hero-backdrop-layer hero-bg-a is-active" id="hero-bg-a" aria-hidden="true"></div>
+        <div class="hero-backdrop-layer hero-bg-b" id="hero-bg-b" aria-hidden="true"></div>
+        <div class="hero-scrim" aria-hidden="true"></div>
+        <div class="hero-orb hero-orb-1" aria-hidden="true"></div>
+        <div class="hero-orb hero-orb-2" aria-hidden="true"></div>
+
+        <div class="hub-hero-grid">
+          <div class="hub-hero-text">
+            <span class="hub-kicker" id="hub-kicker">Крок 1 із 2 • Наведіть на область для прев’ю</span>
+            <h2 id="hub-title">Львівська область</h2>
+            <p id="hub-subtitle">Архітектурна столиця Галичини, кава, бруківка та спадщина ЮНЕСКО</p>
+
+            <div class="hero-landmarks" id="hero-landmarks" aria-label="Головні пам’ятки локації"></div>
+
+            <div class="hero-meta-row">
+              <span class="hero-coord-pill" id="hero-coords">📍 49.8397° N, 24.0297° E</span>
+              <span class="hero-status-pill" id="hero-status-pill">✓ 1291 вулиця • Повні дані</span>
+            </div>
           </div>
-          <div class="hero-stat hero-stat-ready">
-            <strong>1</strong>
-            <span>повністю готово</span>
+
+          <div class="hero-3d-stage" aria-hidden="true">
+            <canvas id="hero-3d-canvas"></canvas>
+            <div class="hero-3d-caption">3D інтерактивна модель • рухайте курсором</div>
           </div>
         </div>
       </div>

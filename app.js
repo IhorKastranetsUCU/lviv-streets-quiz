@@ -52,6 +52,11 @@
   const elHubKicker = document.getElementById('hub-kicker');
   const elHubTitle = document.getElementById('hub-title');
   const elHubSubtitle = document.getElementById('hub-subtitle');
+  const elHeroBgA = document.getElementById('hero-bg-a');
+  const elHeroBgB = document.getElementById('hero-bg-b');
+  const elHeroLandmarks = document.getElementById('hero-landmarks');
+  const elHeroCoords = document.getElementById('hero-coords');
+  const elHeroStatusPill = document.getElementById('hero-status-pill');
   const elCrumbUkraine = document.getElementById('crumb-ukraine');
   const elCrumbSep = document.getElementById('crumb-sep');
   const elCrumbOblast = document.getElementById('crumb-oblast');
@@ -1381,15 +1386,126 @@
   });
 
   // =========================================================
+  // Dynamic Hero Backdrop + 3D Mood + Tilt Cards Engine
+  // =========================================================
+  const wikiImgCache = new Map();
+  let activeBgLayer = 'a';
+  let previewedOblastId = null;
+  let bgSwapToken = 0;
+
+  function satelliteTileUrl(lat, lon, z = 13) {
+    const n = 2 ** z;
+    const x = Math.floor(((lon + 180) / 360) * n);
+    const latRad = (lat * Math.PI) / 180;
+    const y = Math.floor(((1 - Math.log(Math.tan(latRad) + 1 / Math.cos(latRad)) / Math.PI) / 2) * n);
+    return `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}`;
+  }
+
+  function crossfadeHeroImage(url) {
+    if (!url) return;
+    const incoming = activeBgLayer === 'a' ? elHeroBgB : elHeroBgA;
+    const outgoing = activeBgLayer === 'a' ? elHeroBgA : elHeroBgB;
+    incoming.style.backgroundImage = `url("${url}")`;
+    incoming.classList.add('is-active');
+    outgoing.classList.remove('is-active');
+    activeBgLayer = activeBgLayer === 'a' ? 'b' : 'a';
+  }
+
+  async function fetchWikiLandmarkPhoto(wikiPage) {
+    if (!wikiPage) return null;
+    if (wikiImgCache.has(wikiPage)) return wikiImgCache.get(wikiPage);
+    try {
+      const resp = await fetch(`https://uk.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(wikiPage)}`);
+      if (!resp.ok) {
+        wikiImgCache.set(wikiPage, null);
+        return null;
+      }
+      const data = await resp.json();
+      let img = (data.thumbnail && data.thumbnail.source) || (data.originalimage && data.originalimage.source) || null;
+      if (img && img.includes('/thumb/')) {
+        img = img.replace(/\/\d+px-/, '/1280px-');
+      }
+      wikiImgCache.set(wikiPage, img);
+      return img;
+    } catch {
+      wikiImgCache.set(wikiPage, null);
+      return null;
+    }
+  }
+
+  function showcaseOblastInHero(ob, stepText = null) {
+    if (!ob) return;
+    const isSame = previewedOblastId === ob.id && !stepText;
+    previewedOblastId = ob.id;
+
+    // 1. Update CSS accent mood + 3D sculpture lighting
+    elHubView.style.setProperty('--hub-accent', ob.accent || '#3b82f6');
+    elHubView.style.setProperty('--hub-accent2', ob.accent2 || '#10b981');
+    if (window.hub3d && window.hub3d.setMood) {
+      window.hub3d.setMood(ob.accent || '#3b82f6', ob.accent2 || '#10b981');
+    }
+
+    if (isSame) return;
+
+    // 2. Update typography & landmark chips
+    const hasReady = ob.cities.some((c) => c.status === 'ready');
+    elHubKicker.textContent = stepText || `Крок 1 із 2 • ${ob.badge} • Наведіть на область`;
+    elHubTitle.textContent = ob.name;
+    elHubSubtitle.textContent = ob.tagline || 'Оберіть місто для запуску інтерактивного тренажера.';
+    elHeroCoords.textContent = `📍 ${ob.center[0].toFixed(4)}° N, ${ob.center[1].toFixed(4)}° E`;
+    elHeroStatusPill.textContent = hasReady
+      ? '✓ 1291 вулиця • Повні дані'
+      : `✨ ${ob.cities.length} ${ob.cities.length === 1 ? 'місто' : 'міста'} • Демо-дизайн`;
+
+    elHeroLandmarks.innerHTML = (ob.landmarks || [])
+      .map((lm, idx) => `<span class="landmark-chip" style="animation-delay:${idx * 45}ms">${lm.icon} ${lm.name}</span>`)
+      .join('');
+
+    // 3. Instant crisp satellite aerial backdrop + progressive live Wikimedia landmark photo crossfade
+    const myToken = ++bgSwapToken;
+    const satUrl = satelliteTileUrl(ob.center[0], ob.center[1], 13);
+    crossfadeHeroImage(satUrl);
+
+    if (ob.wikiPage) {
+      fetchWikiLandmarkPhoto(ob.wikiPage).then((photoUrl) => {
+        if (!photoUrl || myToken !== bgSwapToken) return;
+        const preloader = new Image();
+        preloader.onload = () => {
+          if (myToken === bgSwapToken) crossfadeHeroImage(photoUrl);
+        };
+        preloader.src = photoUrl;
+      });
+    }
+  }
+
+  // Real 3D Perspective Tilt + Cursor Spotlight Glare on cards
+  const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function attach3DTilt(card) {
+    if (prefersReducedMotion) return;
+    card.addEventListener('pointermove', (e) => {
+      const rect = card.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+      const px = (x / rect.width) * 100;
+      const py = (y / rect.height) * 100;
+      const rotY = ((x / rect.width) - 0.5) * 10;
+      const rotX = -((y / rect.height) - 0.5) * 10;
+      card.style.setProperty('--mx', `${px}%`);
+      card.style.setProperty('--my', `${py}%`);
+      card.style.transform = `rotateX(${rotX.toFixed(2)}deg) rotateY(${rotY.toFixed(2)}deg) translateY(-4px)`;
+    });
+    card.addEventListener('pointerleave', () => {
+      card.style.transform = '';
+    });
+  }
+
+  // =========================================================
   // Ukraine Hub Navigation (Oblasts -> Cities -> Quiz)
   // =========================================================
   function renderRegionsGrid() {
     const q = elHubSearch.value.trim().toLowerCase();
     const region = state.hubRegionFilter;
 
-    elHubKicker.textContent = 'Крок 1 із 2 • Оберіть регіон';
-    elHubTitle.textContent = 'Оберіть область України';
-    elHubSubtitle.textContent = 'Спочатку оберіть область, потім місто — і переходьте до інтерактивної карти з вулицями, районами, мікрорайонами та визначними місцями.';
     elCrumbUkraine.classList.add('active');
     elCrumbSep.hidden = true;
     elCrumbOblast.hidden = true;
@@ -1404,32 +1520,48 @@
       if (!q) return true;
       return (
         ob.name.toLowerCase().includes(q) ||
-        ob.cities.some((c) => c.name.toLowerCase().includes(q))
+        ob.cities.some((c) => c.name.toLowerCase().includes(q)) ||
+        (ob.landmarks && ob.landmarks.some((l) => l.name.toLowerCase().includes(q)))
       );
     });
 
+    if (filtered.length) {
+      showcaseOblastInHero(filtered[0]);
+    }
+
     elRegionsGrid.innerHTML = '';
-    filtered.forEach((ob) => {
+    filtered.forEach((ob, idx) => {
       const hasReady = ob.cities.some((c) => c.status === 'ready');
       const card = document.createElement('button');
       card.type = 'button';
       card.className = `hub-card${hasReady ? ' is-ready' : ''}`;
+      card.style.setProperty('--card-accent', ob.accent || '#3b82f6');
+      card.style.animationDelay = `${Math.min(idx, 12) * 28}ms`;
       const centerCity = ob.cities.find((c) => c.isCenter) || ob.cities[0];
+      const miniMarks = (ob.landmarks || [])
+        .slice(0, 2)
+        .map((lm) => `<span class="mini-landmark">${lm.icon} ${lm.name}</span>`)
+        .join('');
+
       card.innerHTML = `
         <div class="hub-card-top">
           <span class="hub-card-title">${ob.name}</span>
           <span class="hub-card-region">${ob.badge}</span>
         </div>
         <div class="hub-card-desc">
-          Центр: <strong>${centerCity ? centerCity.name : '—'}</strong> • Міст у списку: ${ob.cities.length}
+          Центр: <strong>${centerCity ? centerCity.name : '—'}</strong>
         </div>
+        <div class="hub-card-landmarks">${miniMarks}</div>
         <div class="hub-card-footer">
           <span class="status-badge ${hasReady ? 'status-ready' : 'status-soon'}">
-            ${hasReady ? '✓ Готово' : 'Демо-дизайн'}
+            ${hasReady ? '✓ Повні дані' : 'Демо-дизайн'}
           </span>
-          <span class="hub-card-cta">Обрати →</span>
+          <span class="hub-card-cta">Відкрити →</span>
         </div>
       `;
+      attach3DTilt(card);
+      card.addEventListener('pointerenter', () => showcaseOblastInHero(ob));
+      card.addEventListener('focus', () => showcaseOblastInHero(ob));
       card.addEventListener('click', () => openOblast(ob));
       elRegionsGrid.appendChild(card);
     });
@@ -1437,9 +1569,7 @@
 
   function openOblast(oblast) {
     state.selectedOblast = oblast;
-    elHubKicker.textContent = 'Крок 2 із 2 • Оберіть місто';
-    elHubTitle.textContent = oblast.name;
-    elHubSubtitle.textContent = 'Оберіть місто для запуску інтерактивного тренажера на карті.';
+    showcaseOblastInHero(oblast, `Крок 2 із 2 • Оберіть місто (${oblast.name})`);
     elCrumbUkraine.classList.remove('active');
     elCrumbSep.hidden = false;
     elCrumbOblast.hidden = false;
@@ -1449,11 +1579,13 @@
     elCitiesSection.hidden = false;
 
     elCitiesGrid.innerHTML = '';
-    oblast.cities.forEach((city) => {
+    oblast.cities.forEach((city, idx) => {
       const isReady = city.status === 'ready';
       const card = document.createElement('button');
       card.type = 'button';
       card.className = `hub-card${isReady ? ' is-ready' : ''}`;
+      card.style.setProperty('--card-accent', oblast.accent || '#3b82f6');
+      card.style.animationDelay = `${idx * 45}ms`;
       card.innerHTML = `
         <div class="hub-card-top">
           <span class="hub-card-title">${city.isCenter ? '★ ' : ''}${city.name}</span>
@@ -1464,15 +1596,16 @@
           <span class="cat-pill">Вулиці</span>
           <span class="cat-pill">Райони</span>
           <span class="cat-pill">Мікрорайони</span>
-          <span class="cat-pill">Місця</span>
+          <span class="cat-pill">Пам’ятки</span>
         </div>
         <div class="hub-card-footer">
           <span class="status-badge ${isReady ? 'status-ready' : 'status-soon'}">
             ${isReady ? '✓ Повні дані' : 'Пустушка / демо'}
           </span>
-          <span class="hub-card-cta">${isReady ? 'Почати →' : 'Переглянути →'}</span>
+          <span class="hub-card-cta">${isReady ? 'Почати гру →' : 'Переглянути →'}</span>
         </div>
       `;
+      attach3DTilt(card);
       card.addEventListener('click', () => openCityQuiz(oblast, city));
       elCitiesGrid.appendChild(card);
     });
