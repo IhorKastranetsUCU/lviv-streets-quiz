@@ -1,21 +1,21 @@
 <!DOCTYPE html>
-<html lang="uk" data-theme="light">
+<html lang="uk" data-theme="dark">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Знання України — Інтерактивний тренажер міст у стилі Seterra</title>
-  <meta name="description" content="Оберіть область, місто та вивчайте вулиці, райони, мікрорайони й визначні місця України на інтерактивній карті.">
+  <title>Знання України — 3D Інтерактивний тренажер міст</title>
+  <meta name="description" content="Футуристичний 3D-тренажер у стилі Seterra: оберіть область та місто на 3D-карті України та вивчайте вулиці, 3D-райони, мікрорайони й пам’ятки.">
 
-  <!-- Leaflet Map Library -->
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
-  <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <!-- MapLibre GL JS (true 3D pitched vector map with 3D buildings, no API key) -->
+  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+  <script defer src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 
-  <!-- Fonts: Unbounded (editorial Cyrillic display) + Manrope (clean modern UI) -->
+  <!-- Fonts: Unbounded (futuristic Cyrillic display) + Manrope (crisp UI) -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Unbounded:wght@500;700;800&display=swap" rel="stylesheet">
 
-  <!-- Three.js for interactive 3D hero sculpture -->
+  <!-- Three.js for interactive 3D Ukraine map & city monuments -->
   <script defer src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
 
   <link rel="stylesheet" href="styles.css">
@@ -26,6 +26,7 @@
   <script defer src="data/microdistricts.js"></script>
   <script defer src="data/landmarks.js"></script>
   <script defer src="hub3d.js"></script>
+  <script defer src="ua_map3d.js"></script>
   <script defer src="app.js"></script>
 </head>
 <body>
@@ -57,18 +58,21 @@
       </div>
     </header>
 
-    <!-- Full-viewport Split Stage: Interactive Map of Ukraine + Dynamic 3D Showcase -->
+    <!-- Full-viewport 3D Stage: Interactive 3D Ukraine Map + Holographic Showcase Dock -->
     <div class="hub-stage">
       <div class="ua-map-pane">
-        <div id="ua-map" role="application" aria-label="Інтерактивна карта областей України"></div>
+        <canvas id="ua-3d-map" aria-label="3D інтерактивна карта областей України"></canvas>
+        <div id="ua-city-overlay" class="ua-city-overlay"></div>
+        <div id="ua-hover-tooltip" class="ua-hover-tooltip" hidden></div>
         <button type="button" id="btn-ua-reset" class="ua-reset-btn" hidden>← Вся Україна</button>
-        <div class="ua-map-tip" id="ua-map-tip">Натисніть на будь-яку область на карті</div>
+        <div class="ua-map-tip" id="ua-map-tip">Натисніть на будь-яку 3D-область на карті</div>
       </div>
 
       <aside class="city-showcase" id="city-showcase">
         <div class="hero-backdrop-layer hero-bg-a is-active" id="hero-bg-a" aria-hidden="true"></div>
         <div class="hero-backdrop-layer hero-bg-b" id="hero-bg-b" aria-hidden="true"></div>
         <div class="showcase-scrim" aria-hidden="true"></div>
+        <div class="showcase-scanlines" aria-hidden="true"></div>
         <div class="hero-orb hero-orb-1" aria-hidden="true"></div>
         <div class="hero-orb hero-orb-2" aria-hidden="true"></div>
 
@@ -84,6 +88,7 @@
               <span class="showcase-status" id="hero-status-pill">✓ Повні дані</span>
             </div>
             <h2 id="hub-title">Львів</h2>
+            <div class="hero-coords" id="hero-coords">49.8397° N • 24.0297° E</div>
             <p class="showcase-tagline" id="hub-subtitle">Архітектурна столиця Галичини, бруківка та спадщина ЮНЕСКО</p>
 
             <div class="hero-landmarks" id="hero-landmarks" aria-label="Головні пам’ятки"></div>
@@ -158,6 +163,7 @@
       </div>
 
       <div class="topbar-actions">
+        <button type="button" id="btn-quiz-lang" class="icon-btn lang-mini-btn" title="UA / EN" aria-label="Змінити мову">UA</button>
         <button type="button" id="btn-list" class="icon-btn" title="Список усіх 100 вулиць та експорт" aria-label="Список вулиць">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
           <span class="btn-label">Список</span>
@@ -178,8 +184,11 @@
 
     <!-- Main Interactive Map Stage -->
     <main class="stage">
-      <!-- Seterra HUD Banner (Prompt + Live Stats) -->
+      <!-- Seterra Floating Cyber HUD Banner (Prompt + Live Stats + Energy Bar) -->
       <section class="hud-bar" aria-live="polite">
+        <div class="hud-progress-track" aria-hidden="true">
+          <div class="hud-progress-fill" id="hud-progress-fill"></div>
+        </div>
         <div class="hud-prompt-area" id="hud-prompt-area">
           <span class="prompt-prefix" id="prompt-prefix">Натисніть на:</span>
           <strong class="prompt-target" id="prompt-target">Завантаження карти…</strong>
@@ -197,6 +206,7 @@
           </div>
 
           <div class="hud-stats" id="hud-stats">
+            <span class="streak-pill" id="streak-pill" hidden>🔥 x2</span>
             <div class="stat-pill" title="Прогрес">
               <span class="stat-label">Прогрес</span>
               <span class="stat-value" id="stat-progress">0 / 100</span>
@@ -238,6 +248,9 @@
 
         <!-- Quick Camera & Layer Controls -->
         <div class="map-floating-tools">
+          <button type="button" id="btn-3d-tilt" class="map-tool-btn" aria-pressed="true" title="3D / 2D перспектива">
+            🧊 3D
+          </button>
           <button type="button" id="btn-basemap" class="map-tool-btn" aria-pressed="false" title="Перемкнути між схемою карти та супутником">
             🛰 Супутник
           </button>

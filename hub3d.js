@@ -82,6 +82,24 @@
     haloRing.rotation.y = Math.PI * 0.16;
     root.add(haloRing);
 
+    // Futuristic holographic laser scanning ring that sweeps vertically through every monument
+    const scanRingMat = new THREE.MeshBasicMaterial({
+      color: 0x38bdf8,
+      transparent: true,
+      opacity: 0.72,
+    });
+    const scanRing = new THREE.Mesh(new THREE.TorusGeometry(1.58, 0.018, 12, 80), scanRingMat);
+    scanRing.rotation.x = Math.PI / 2;
+    root.add(scanRing);
+
+    // Subtle vertical holographic cage arc
+    const holoWireMat = new THREE.MeshBasicMaterial({
+      color: 0xf59e0b,
+      wireframe: true,
+      transparent: true,
+      opacity: 0.14,
+    });
+
     // Distinct 3D figure builders per city archetype
     function buildFigure(type) {
       const g = new THREE.Group();
@@ -259,6 +277,18 @@
       currentModelType = next;
       if (figureGroup) root.remove(figureGroup);
       figureGroup = buildFigure(next);
+      // Add subtle holographic wireframe shell overlay around the monument
+      const wireOverlay = new THREE.Group();
+      figureGroup.children.forEach((child) => {
+        if (child.isMesh && child.geometry) {
+          const w = new THREE.Mesh(child.geometry, holoWireMat);
+          w.position.copy(child.position);
+          w.rotation.copy(child.rotation);
+          w.scale.copy(child.scale).multiplyScalar(1.03);
+          wireOverlay.add(w);
+        }
+      });
+      figureGroup.add(wireOverlay);
       scaleAnim = 0.25;
       figureGroup.scale.setScalar(scaleAnim);
       root.add(figureGroup);
@@ -287,10 +317,31 @@
 
     let pointerX = 0;
     let pointerY = 0;
+    let isSpinDragging = false;
+    let lastSpinX = 0;
+    let spinVelocity = 0;
+
     window.addEventListener('pointermove', (e) => {
       pointerX = (e.clientX / window.innerWidth - 0.5) * 2;
       pointerY = (e.clientY / window.innerHeight - 0.5) * 2;
+      if (isSpinDragging) {
+        spinVelocity = (e.clientX - lastSpinX) * 0.025;
+        lastSpinX = e.clientX;
+      }
     }, { passive: true });
+
+    canvas.style.cursor = 'grab';
+    canvas.addEventListener('pointerdown', (e) => {
+      isSpinDragging = true;
+      lastSpinX = e.clientX;
+      canvas.style.cursor = 'grabbing';
+    });
+    window.addEventListener('pointerup', () => {
+      if (isSpinDragging) {
+        isSpinDragging = false;
+        canvas.style.cursor = 'grab';
+      }
+    });
 
     function resize() {
       const rect = canvas.parentElement.getBoundingClientRect();
@@ -332,6 +383,8 @@
       matAccent2.color.copy(currentColor2);
       matAccent2.emissive.copy(currentColor2);
       matWire.color.copy(currentColor1);
+      holoWireMat.color.copy(currentColor1);
+      scanRingMat.color.copy(currentColor2);
 
       if (figureGroup && scaleAnim < 1) {
         scaleAnim += (1 - scaleAnim) * 0.14;
@@ -339,7 +392,10 @@
       }
 
       if (!prefersReducedMotion) {
-        if (figureGroup) figureGroup.rotation.y += dt * 0.42;
+        spinVelocity *= 0.92;
+        if (figureGroup) figureGroup.rotation.y += dt * 0.42 + spinVelocity;
+        scanRing.position.y = Math.sin(t * 1.6) * 1.05 + 0.15;
+        scanRingMat.opacity = 0.25 + (1 - Math.abs(Math.sin(t * 1.6))) * 0.52;
         haloRing.rotation.z += dt * 0.28;
         baseRing.rotation.z -= dt * 0.2;
         particles.rotation.y += dt * 0.05;
