@@ -20,6 +20,7 @@
 
   <link rel="stylesheet" href="styles.css">
   <script defer src="data/ukraine_registry.js"></script>
+  <script defer src="data/ukraine_oblasts.js"></script>
   <script defer src="streets_data.js"></script>
   <script defer src="data/districts.js"></script>
   <script defer src="data/microdistricts.js"></script>
@@ -28,78 +29,76 @@
   <script defer src="app.js"></script>
 </head>
 <body>
-  <!-- Landing Hub View: Oblast -> City selector -->
-  <section class="hub-view" id="hub-view" aria-label="Вибір області та міста">
+  <!-- Minimalist Map-First Ukraine Hub -->
+  <section class="hub-view" id="hub-view" aria-label="Карта України">
     <header class="hub-header">
       <div class="hub-header-inner">
         <div class="brand">
           <span class="brand-badge" aria-hidden="true">🇺🇦</span>
           <div class="brand-text">
-            <h1>Знання України</h1>
-            <span class="brand-sub">Інтерактивний тренажер міст у стилі Seterra</span>
+            <h1 id="hub-brand-title">Знання України</h1>
+            <span class="brand-sub" id="hub-brand-sub">Оберіть область і місто на карті</span>
           </div>
         </div>
-        <button type="button" id="btn-hub-theme" class="icon-btn" title="Світла / темна тема" aria-label="Змінити тему">
-          ◐ <span class="btn-label">Тема</span>
-        </button>
+
+        <!-- Global Search with instant dropdown -->
+        <div class="hub-search-wrap">
+          <input type="search" id="hub-search" class="hub-search-input" placeholder="Пошук області або міста…" autocomplete="off" aria-label="Пошук області або міста">
+          <div class="hub-search-results" id="hub-search-results" hidden></div>
+        </div>
+
+        <div class="hub-header-actions">
+          <div class="lang-switch" role="group" aria-label="Мова інтерфейсу">
+            <button type="button" class="lang-btn active" data-lang="uk">UA</button>
+            <button type="button" class="lang-btn" data-lang="en">EN</button>
+          </div>
+          <button type="button" id="btn-hub-theme" class="icon-btn" title="Тема" aria-label="Змінити тему">◐</button>
+        </div>
       </div>
     </header>
 
-    <div class="hub-container">
-      <!-- Dynamic Cinematic Hero Stage with 3D Object & Live Landmarks -->
-      <div class="hub-hero" id="hub-hero">
+    <!-- Full-viewport Split Stage: Interactive Map of Ukraine + Dynamic 3D Showcase -->
+    <div class="hub-stage">
+      <div class="ua-map-pane">
+        <div id="ua-map" role="application" aria-label="Інтерактивна карта областей України"></div>
+        <button type="button" id="btn-ua-reset" class="ua-reset-btn" hidden>← Вся Україна</button>
+        <div class="ua-map-tip" id="ua-map-tip">Натисніть на будь-яку область на карті</div>
+      </div>
+
+      <aside class="city-showcase" id="city-showcase">
         <div class="hero-backdrop-layer hero-bg-a is-active" id="hero-bg-a" aria-hidden="true"></div>
         <div class="hero-backdrop-layer hero-bg-b" id="hero-bg-b" aria-hidden="true"></div>
-        <div class="hero-scrim" aria-hidden="true"></div>
+        <div class="showcase-scrim" aria-hidden="true"></div>
         <div class="hero-orb hero-orb-1" aria-hidden="true"></div>
         <div class="hero-orb hero-orb-2" aria-hidden="true"></div>
 
-        <div class="hub-hero-grid">
-          <div class="hub-hero-text">
-            <span class="hub-kicker" id="hub-kicker">Крок 1 із 2 • Наведіть на область для прев’ю</span>
-            <h2 id="hub-title">Львівська область</h2>
-            <p id="hub-subtitle">Архітектурна столиця Галичини, кава, бруківка та спадщина ЮНЕСКО</p>
-
-            <div class="hero-landmarks" id="hero-landmarks" aria-label="Головні пам’ятки локації"></div>
-
-            <div class="hero-meta-row">
-              <span class="hero-coord-pill" id="hero-coords">📍 49.8397° N, 24.0297° E</span>
-              <span class="hero-status-pill" id="hero-status-pill">✓ 1291 вулиця • Повні дані</span>
-            </div>
-          </div>
-
-          <div class="hero-3d-stage" aria-hidden="true">
+        <div class="showcase-inner">
+          <div class="showcase-3d-wrap">
             <canvas id="hero-3d-canvas"></canvas>
-            <div class="hero-3d-caption">3D інтерактивна модель • рухайте курсором</div>
+            <span class="model-badge" id="model-badge">3D Ратуша</span>
+          </div>
+
+          <div class="showcase-info">
+            <div class="showcase-kicker-row">
+              <span class="showcase-kicker" id="hub-kicker">Львівська область</span>
+              <span class="showcase-status" id="hero-status-pill">✓ Повні дані</span>
+            </div>
+            <h2 id="hub-title">Львів</h2>
+            <p class="showcase-tagline" id="hub-subtitle">Архітектурна столиця Галичини, бруківка та спадщина ЮНЕСКО</p>
+
+            <div class="hero-landmarks" id="hero-landmarks" aria-label="Головні пам’ятки"></div>
+
+            <div class="city-pills-section" id="city-pills-section">
+              <span class="city-pills-label" id="city-pills-label">Міста області:</span>
+              <div class="city-pills" id="city-pills"></div>
+            </div>
+
+            <button type="button" id="btn-launch-city" class="launch-btn">
+              Почати гру →
+            </button>
           </div>
         </div>
-      </div>
-
-      <nav class="hub-breadcrumb" aria-label="Навігація">
-        <button type="button" class="crumb-btn active" id="crumb-ukraine">🇺🇦 Україна</button>
-        <span class="crumb-sep" id="crumb-sep" hidden>›</span>
-        <span class="crumb-current" id="crumb-oblast" hidden></span>
-      </nav>
-
-      <div class="hub-toolbar" id="hub-toolbar">
-        <input type="search" id="hub-search" class="search-input hub-search" placeholder="Пошук області або обласного центру…" aria-label="Пошук області або міста">
-        <div class="hub-filters" role="group" aria-label="Фільтр за регіоном">
-          <button type="button" class="filter-chip active" data-region="all">Усі</button>
-          <button type="button" class="filter-chip" data-region="Захід">Захід</button>
-          <button type="button" class="filter-chip" data-region="Центр">Центр</button>
-          <button type="button" class="filter-chip" data-region="Північ">Північ</button>
-          <button type="button" class="filter-chip" data-region="Схід">Схід</button>
-          <button type="button" class="filter-chip" data-region="Південь">Південь</button>
-        </div>
-      </div>
-
-      <!-- Step 1: Regions Grid -->
-      <div class="hub-grid" id="hub-regions-grid"></div>
-
-      <!-- Step 2: Cities Grid inside selected Oblast -->
-      <div class="hub-cities-section" id="hub-cities-section" hidden>
-        <div class="hub-grid hub-cities-grid" id="hub-cities-grid"></div>
-      </div>
+      </aside>
     </div>
   </section>
 

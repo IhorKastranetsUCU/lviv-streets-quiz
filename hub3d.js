@@ -18,166 +18,275 @@
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 
     const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 100);
-    camera.position.set(0, 0.35, 6.2);
+    const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 100);
+    camera.position.set(0, 0.4, 5.8);
 
-    // Lighting (dynamically morphed by region palette)
-    const ambient = new THREE.AmbientLight(0xdbeafe, 0.65);
+    const ambient = new THREE.AmbientLight(0xdbeafe, 0.7);
     scene.add(ambient);
 
-    const keyLight = new THREE.PointLight(0xf59e0b, 3.2, 25);
-    keyLight.position.set(4.5, 3.5, 4.5);
+    const keyLight = new THREE.PointLight(0xf59e0b, 3.4, 25);
+    keyLight.position.set(4.5, 4, 4.5);
     scene.add(keyLight);
 
-    const rimLight = new THREE.PointLight(0x10b981, 2.8, 25);
+    const rimLight = new THREE.PointLight(0x10b981, 3.0, 25);
     rimLight.position.set(-4.5, -2.5, 3.5);
     scene.add(rimLight);
 
-    const topLight = new THREE.DirectionalLight(0xffffff, 1.1);
+    const topLight = new THREE.DirectionalLight(0xffffff, 1.2);
     topLight.position.set(0, 6, 4);
     scene.add(topLight);
 
-    // Master rotating sculpture group
     const root = new THREE.Group();
     scene.add(root);
 
-    // 1. Crystalline faceted globe core
-    const coreGeo = new THREE.IcosahedronGeometry(1.42, 2);
-    const coreMat = new THREE.MeshStandardMaterial({
-      color: 0x0f172a,
-      emissive: 0x1e3a8a,
-      emissiveIntensity: 0.45,
-      metalness: 0.72,
-      roughness: 0.22,
+    // Shared dynamic materials
+    const matPrimary = new THREE.MeshStandardMaterial({
+      color: 0xf1f5f9,
+      emissive: 0x1e293b,
+      emissiveIntensity: 0.35,
+      metalness: 0.62,
+      roughness: 0.24,
       flatShading: true,
     });
-    const coreMesh = new THREE.Mesh(coreGeo, coreMat);
-    root.add(coreMesh);
-
-    // 2. Luminous wireframe geodesics around globe
-    const wireGeo = new THREE.IcosahedronGeometry(1.52, 2);
-    const wireMat = new THREE.MeshBasicMaterial({
+    const matAccent = new THREE.MeshStandardMaterial({
+      color: 0xf59e0b,
+      emissive: 0xf59e0b,
+      emissiveIntensity: 0.55,
+      metalness: 0.82,
+      roughness: 0.18,
+    });
+    const matAccent2 = new THREE.MeshStandardMaterial({
+      color: 0x10b981,
+      emissive: 0x10b981,
+      emissiveIntensity: 0.45,
+      metalness: 0.78,
+      roughness: 0.22,
+      transparent: true,
+      opacity: 0.82,
+    });
+    const matWire = new THREE.MeshBasicMaterial({
       color: 0xf59e0b,
       wireframe: true,
       transparent: true,
-      opacity: 0.28,
-    });
-    const wireMesh = new THREE.Mesh(wireGeo, wireMat);
-    root.add(wireMesh);
-
-    // 3. Tilted golden/accent orbital compass rings
-    const ring1Geo = new THREE.TorusGeometry(2.05, 0.022, 16, 120);
-    const ring1Mat = new THREE.MeshStandardMaterial({
-      color: 0xf59e0b,
-      emissive: 0xf59e0b,
-      emissiveIntensity: 0.65,
-      metalness: 0.85,
-      roughness: 0.15,
-    });
-    const ring1 = new THREE.Mesh(ring1Geo, ring1Mat);
-    ring1.rotation.x = Math.PI * 0.36;
-    ring1.rotation.y = Math.PI * 0.14;
-    root.add(ring1);
-
-    const ring2Geo = new THREE.TorusGeometry(2.38, 0.014, 16, 120);
-    const ring2Mat = new THREE.MeshStandardMaterial({
-      color: 0x10b981,
-      emissive: 0x10b981,
-      emissiveIntensity: 0.55,
-      metalness: 0.8,
-      roughness: 0.2,
-      transparent: true,
-      opacity: 0.78,
-    });
-    const ring2 = new THREE.Mesh(ring2Geo, ring2Mat);
-    ring2.rotation.x = -Math.PI * 0.28;
-    ring2.rotation.z = Math.PI * 0.2;
-    root.add(ring2);
-
-    // 4. Floating 3D architectural spires / monoliths perched around equator
-    const towersGroup = new THREE.Group();
-    const towerMat = new THREE.MeshStandardMaterial({
-      color: 0xe2e8f0,
-      emissive: 0x10b981,
-      emissiveIntensity: 0.25,
-      metalness: 0.65,
-      roughness: 0.25,
+      opacity: 0.24,
     });
 
-    const spirePositions = [
-      { angle: 0.2, h: 0.58, w: 0.12 },
-      { angle: 0.75, h: 0.38, w: 0.10 },
-      { angle: 1.45, h: 0.66, w: 0.13 },
-      { angle: 2.15, h: 0.44, w: 0.11 },
-      { angle: 2.95, h: 0.52, w: 0.12 },
-      { angle: 3.7, h: 0.62, w: 0.12 },
-      { angle: 4.5, h: 0.42, w: 0.10 },
-      { angle: 5.3, h: 0.55, w: 0.12 },
-    ];
-    spirePositions.forEach((sp) => {
-      const box = new THREE.Mesh(new THREE.BoxGeometry(sp.w, sp.h, sp.w), towerMat);
-      const r = 1.46 + sp.h * 0.42;
-      const lat = (Math.sin(sp.angle * 2) * 0.32);
-      const x = Math.cos(sp.angle) * Math.cos(lat) * r;
-      const y = Math.sin(lat) * r;
-      const z = Math.sin(sp.angle) * Math.cos(lat) * r;
-      box.position.set(x, y, z);
-      box.lookAt(0, 0, 0);
-      box.rotateX(Math.PI / 2);
-      towersGroup.add(box);
-    });
-    root.add(towersGroup);
+    // Shared floating pedestal ring
+    const baseRing = new THREE.Mesh(new THREE.TorusGeometry(1.75, 0.022, 16, 100), matAccent);
+    baseRing.rotation.x = Math.PI * 0.48;
+    baseRing.position.y = -1.15;
+    root.add(baseRing);
 
-    // 5. Orbiting glowing GPS crystal beacons
-    const beacons = [];
-    const beaconGeo = new THREE.OctahedronGeometry(0.11, 0);
-    const beaconMat = new THREE.MeshStandardMaterial({
-      color: 0xffffff,
-      emissive: 0xf59e0b,
-      emissiveIntensity: 1.2,
-      metalness: 0.4,
-      roughness: 0.15,
-    });
-    for (let i = 0; i < 6; i++) {
-      const m = new THREE.Mesh(beaconGeo, beaconMat);
-      const phi = (i / 6) * Math.PI * 2;
-      beacons.push({ mesh: m, phi, radius: 2.05 + (i % 2) * 0.33, speed: 0.35 + (i % 3) * 0.12, tilt: (i % 2 === 0 ? 1 : -1) * 0.45 });
-      root.add(m);
+    const haloRing = new THREE.Mesh(new THREE.TorusGeometry(2.05, 0.014, 16, 100), matAccent2);
+    haloRing.rotation.x = Math.PI * 0.36;
+    haloRing.rotation.y = Math.PI * 0.16;
+    root.add(haloRing);
+
+    // Distinct 3D figure builders per city archetype
+    function buildFigure(type) {
+      const g = new THREE.Group();
+
+      if (type === 'ratusha') {
+        // Lviv / Ivano-Frankivsk / Vinnytsia Clock Tower
+        const base = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.65, 1.3), matPrimary);
+        base.position.y = -0.8;
+        g.add(base);
+
+        const shaft = new THREE.Mesh(new THREE.BoxGeometry(0.68, 1.7, 0.68), matPrimary);
+        shaft.position.y = 0.2;
+        g.add(shaft);
+
+        // Glowing clock faces on 4 sides
+        for (let i = 0; i < 4; i++) {
+          const clock = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.05, 24), matAccent);
+          clock.rotation.x = Math.PI / 2;
+          const ang = (i * Math.PI) / 2;
+          clock.position.set(Math.sin(ang) * 0.36, 0.65, Math.cos(ang) * 0.36);
+          clock.rotation.z = -ang;
+          g.add(clock);
+        }
+
+        const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.52, 0.32, 8), matAccent2);
+        crown.position.y = 1.18;
+        g.add(crown);
+
+        const spire = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.85, 8), matAccent);
+        spire.position.y = 1.72;
+        g.add(spire);
+      } else if (type === 'dome') {
+        // Kyiv / Chernihiv Golden Cathedral Dome
+        const plinth = new THREE.Mesh(new THREE.CylinderGeometry(1.25, 1.38, 0.35, 12), matPrimary);
+        plinth.position.y = -0.9;
+        g.add(plinth);
+
+        const drum = new THREE.Mesh(new THREE.CylinderGeometry(0.82, 0.88, 1.05, 16), matPrimary);
+        drum.position.y = -0.22;
+        g.add(drum);
+
+        // Arched golden ribs
+        for (let i = 0; i < 8; i++) {
+          const pil = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.95, 0.1), matAccent2);
+          const a = (i / 8) * Math.PI * 2;
+          pil.position.set(Math.cos(a) * 0.88, -0.22, Math.sin(a) * 0.88);
+          g.add(pil);
+        }
+
+        const dome = new THREE.Mesh(new THREE.SphereGeometry(0.88, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.62), matAccent);
+        dome.position.y = 0.25;
+        g.add(dome);
+
+        const finial = new THREE.Mesh(new THREE.OctahedronGeometry(0.22, 0), matAccent);
+        finial.position.y = 1.38;
+        g.add(finial);
+      } else if (type === 'lighthouse') {
+        // Odesa / Crimea / Mykolaiv / Kherson Coastal Lighthouse
+        const rock = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 1.35, 0.45, 9), matPrimary);
+        rock.position.y = -0.9;
+        g.add(rock);
+
+        const tower = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.56, 1.85, 16), matPrimary);
+        tower.position.y = 0.2;
+        g.add(tower);
+
+        const stripe = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.48, 0.42, 16), matAccent2);
+        stripe.position.y = 0.15;
+        g.add(stripe);
+
+        const lantern = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.42, 12), matAccent);
+        lantern.position.y = 1.28;
+        g.add(lantern);
+
+        const cap = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.42, 12), matPrimary);
+        cap.position.y = 1.7;
+        g.add(cap);
+
+        // Sweeping translucent light beams
+        const beamGeo = new THREE.ConeGeometry(0.55, 2.2, 16, 1, true);
+        const beamMat = new THREE.MeshBasicMaterial({ color: 0xfef08a, transparent: true, opacity: 0.22, side: THREE.DoubleSide });
+        const beam1 = new THREE.Mesh(beamGeo, beamMat);
+        beam1.rotation.z = Math.PI / 2;
+        beam1.position.set(1.15, 1.28, 0);
+        g.add(beam1);
+        const beam2 = new THREE.Mesh(beamGeo, beamMat);
+        beam2.rotation.z = -Math.PI / 2;
+        beam2.position.set(-1.15, 1.28, 0);
+        g.add(beam2);
+      } else if (type === 'monolith') {
+        // Kharkiv Derzhprom / Dnipro Constructivist Towers
+        const specs = [
+          { x: 0, z: 0, w: 0.56, h: 2.2, d: 0.52, m: matPrimary },
+          { x: -0.78, z: 0.2, w: 0.44, h: 1.65, d: 0.44, m: matPrimary },
+          { x: 0.78, z: -0.2, w: 0.44, h: 1.8, d: 0.44, m: matPrimary },
+        ];
+        specs.forEach((s) => {
+          const b = new THREE.Mesh(new THREE.BoxGeometry(s.w, s.h, s.d), s.m);
+          b.position.set(s.x, -1.0 + s.h / 2, s.z);
+          g.add(b);
+        });
+        // Iconic skybridges
+        const bridge1 = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.14, 0.18), matAccent);
+        bridge1.position.set(0, 0.25, 0);
+        g.add(bridge1);
+        const bridge2 = new THREE.Mesh(new THREE.BoxGeometry(1.65, 0.12, 0.16), matAccent2);
+        bridge2.position.set(0, -0.35, 0.05);
+        g.add(bridge2);
+      } else if (type === 'castle') {
+        // Lutsk / Uzhhorod / Kamianets / Chernivtsi Fortress
+        const keep = new THREE.Mesh(new THREE.BoxGeometry(1.3, 1.45, 1.3), matPrimary);
+        keep.position.y = -0.25;
+        g.add(keep);
+
+        // 4 corner turrets
+        const offsets = [[-0.65, -0.65], [0.65, -0.65], [-0.65, 0.65], [0.65, 0.65]];
+        offsets.forEach(([ox, oz]) => {
+          const tur = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.28, 1.85, 10), matPrimary);
+          tur.position.set(ox, -0.05, oz);
+          g.add(tur);
+          const roof = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.55, 10), matAccent);
+          roof.position.set(ox, 1.15, oz);
+          g.add(roof);
+        });
+        const gate = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.65, 0.14), matAccent2);
+        gate.position.set(0, -0.62, 0.66);
+        g.add(gate);
+      } else if (type === 'rotunda') {
+        // Poltava White Rotunda / Sumy Gazebo / Classical Colonnade
+        const floor = new THREE.Mesh(new THREE.CylinderGeometry(1.25, 1.35, 0.22, 24), matPrimary);
+        floor.position.y = -0.95;
+        g.add(floor);
+        for (let i = 0; i < 8; i++) {
+          const a = (i / 8) * Math.PI * 2;
+          const col = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.09, 1.35, 12), matPrimary);
+          col.position.set(Math.cos(a) * 0.95, -0.2, Math.sin(a) * 0.95);
+          g.add(col);
+        }
+        const entab = new THREE.Mesh(new THREE.TorusGeometry(0.95, 0.14, 12, 32), matAccent);
+        entab.rotation.x = Math.PI / 2;
+        entab.position.y = 0.52;
+        g.add(entab);
+        const cap = new THREE.Mesh(new THREE.SphereGeometry(0.92, 24, 14, 0, Math.PI * 2, 0, Math.PI * 0.45), matAccent2);
+        cap.position.y = 0.55;
+        g.add(cap);
+      } else if (type === 'obelisk') {
+        // Zaporizhzhia / Cherkasy / Monumental Obelisk + Crystal
+        const ped = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.4, 1.15), matPrimary);
+        ped.position.y = -0.85;
+        g.add(ped);
+        const ob = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.42, 2.0, 4), matPrimary);
+        ob.position.y = 0.35;
+        g.add(ob);
+        const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.32, 0), matAccent);
+        star.position.y = 1.65;
+        g.add(star);
+      } else {
+        // Default Holographic Cartographic Globe
+        const core = new THREE.Mesh(new THREE.IcosahedronGeometry(1.18, 2), matPrimary);
+        g.add(core);
+        const wire = new THREE.Mesh(new THREE.IcosahedronGeometry(1.28, 2), matWire);
+        g.add(wire);
+      }
+
+      return g;
     }
 
-    // 6. Floating luminous particle field
-    const partCount = 110;
+    let currentModelType = null;
+    let figureGroup = null;
+    let scaleAnim = 1;
+
+    function setFigure(type) {
+      const next = type || 'globe';
+      if (next === currentModelType && figureGroup) return;
+      currentModelType = next;
+      if (figureGroup) root.remove(figureGroup);
+      figureGroup = buildFigure(next);
+      scaleAnim = 0.25;
+      figureGroup.scale.setScalar(scaleAnim);
+      root.add(figureGroup);
+    }
+
+    // Subtle floating particles
+    const partCount = 70;
     const partPos = new Float32Array(partCount * 3);
     for (let i = 0; i < partCount; i++) {
-      const r = 2.4 + Math.random() * 2.2;
-      const theta = Math.random() * Math.PI * 2;
-      const phi = Math.acos(2 * Math.random() - 1);
-      partPos[i * 3] = r * Math.sin(phi) * Math.cos(theta);
-      partPos[i * 3 + 1] = r * Math.cos(phi);
-      partPos[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta);
+      const r = 2.0 + Math.random() * 2.0;
+      const th = Math.random() * Math.PI * 2;
+      const ph = Math.acos(2 * Math.random() - 1);
+      partPos[i * 3] = r * Math.sin(ph) * Math.cos(th);
+      partPos[i * 3 + 1] = r * Math.cos(ph);
+      partPos[i * 3 + 2] = r * Math.sin(ph) * Math.sin(th);
     }
     const partGeo = new THREE.BufferGeometry();
     partGeo.setAttribute('position', new THREE.BufferAttribute(partPos, 3));
-    const partMat = new THREE.PointsMaterial({
-      color: 0xe2e8f0,
-      size: 0.045,
-      transparent: true,
-      opacity: 0.7,
-    });
-    const particles = new THREE.Points(partGeo, partMat);
+    const particles = new THREE.Points(partGeo, new THREE.PointsMaterial({ color: 0xe2e8f0, size: 0.04, transparent: true, opacity: 0.6 }));
     scene.add(particles);
 
-    // Smooth color targets
     const targetColor1 = new THREE.Color(0xf59e0b);
     const targetColor2 = new THREE.Color(0x10b981);
     const currentColor1 = targetColor1.clone();
     const currentColor2 = targetColor2.clone();
 
-    // Pointer parallax state
     let pointerX = 0;
     let pointerY = 0;
-    let pulseBoost = 0;
-
     window.addEventListener('pointermove', (e) => {
       pointerX = (e.clientX / window.innerWidth - 0.5) * 2;
       pointerY = (e.clientY / window.innerHeight - 0.5) * 2;
@@ -185,8 +294,8 @@
 
     function resize() {
       const rect = canvas.parentElement.getBoundingClientRect();
-      const w = Math.max(200, Math.floor(rect.width));
-      const h = Math.max(200, Math.floor(rect.height));
+      const w = Math.max(180, Math.floor(rect.width));
+      const h = Math.max(180, Math.floor(rect.height));
       renderer.setSize(w, h, false);
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
@@ -194,15 +303,16 @@
     resize();
     window.addEventListener('resize', resize);
 
-    // Public API so Hub hover/selection morphs the 3D monument lighting!
     window.hub3d = {
-      setMood(hex1, hex2) {
+      setScene(modelType, hex1, hex2) {
         if (hex1) targetColor1.set(hex1);
         if (hex2) targetColor2.set(hex2);
-        pulseBoost = 0.55;
+        setFigure(modelType);
       },
       resize,
     };
+
+    setFigure('ratusha');
 
     const clock = new THREE.Clock();
     function animate() {
@@ -213,45 +323,30 @@
       const dt = Math.min(clock.getDelta(), 0.05);
       const t = clock.getElapsedTime();
 
-      // Smoothly interpolate region colors
-      currentColor1.lerp(targetColor1, 0.06);
-      currentColor2.lerp(targetColor2, 0.06);
+      currentColor1.lerp(targetColor1, 0.08);
+      currentColor2.lerp(targetColor2, 0.08);
       keyLight.color.copy(currentColor1);
       rimLight.color.copy(currentColor2);
-      wireMat.color.copy(currentColor1);
-      ring1Mat.color.copy(currentColor1);
-      ring1Mat.emissive.copy(currentColor1);
-      ring2Mat.color.copy(currentColor2);
-      ring2Mat.emissive.copy(currentColor2);
-      beaconMat.emissive.copy(currentColor1);
-      towerMat.emissive.copy(currentColor2);
+      matAccent.color.copy(currentColor1);
+      matAccent.emissive.copy(currentColor1);
+      matAccent2.color.copy(currentColor2);
+      matAccent2.emissive.copy(currentColor2);
+      matWire.color.copy(currentColor1);
+
+      if (figureGroup && scaleAnim < 1) {
+        scaleAnim += (1 - scaleAnim) * 0.14;
+        figureGroup.scale.setScalar(scaleAnim);
+      }
 
       if (!prefersReducedMotion) {
-        pulseBoost *= 0.92;
-        const speed = 0.22 + pulseBoost * 0.9;
-        coreMesh.rotation.y += dt * speed;
-        wireMesh.rotation.y -= dt * speed * 0.65;
-        towersGroup.rotation.y += dt * speed;
-        ring1.rotation.z += dt * 0.32;
-        ring2.rotation.z -= dt * 0.24;
+        if (figureGroup) figureGroup.rotation.y += dt * 0.42;
+        haloRing.rotation.z += dt * 0.28;
+        baseRing.rotation.z -= dt * 0.2;
         particles.rotation.y += dt * 0.05;
 
-        // Smooth mouse tilt
-        root.rotation.y += (pointerX * 0.55 - root.rotation.y) * 0.05;
-        root.rotation.x += (pointerY * 0.35 - root.rotation.x) * 0.05;
-        root.position.y = Math.sin(t * 1.4) * 0.08;
-
-        // Orbit beacons
-        beacons.forEach((b) => {
-          const ang = b.phi + t * b.speed;
-          b.mesh.position.set(
-            Math.cos(ang) * b.radius,
-            Math.sin(ang * 1.3) * b.tilt,
-            Math.sin(ang) * b.radius
-          );
-          b.mesh.rotation.y = t * 2;
-          b.mesh.rotation.x = t * 1.5;
-        });
+        root.rotation.y += (pointerX * 0.4 - root.rotation.y) * 0.05;
+        root.rotation.x += (pointerY * 0.25 - root.rotation.x) * 0.05;
+        root.position.y = Math.sin(t * 1.4) * 0.06;
       }
 
       renderer.render(scene, camera);

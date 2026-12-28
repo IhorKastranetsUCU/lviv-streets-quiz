@@ -2,10 +2,89 @@
   'use strict';
 
   const UKRAINE_REGISTRY = window.UKRAINE_REGISTRY || [];
+  const UKRAINE_OBLAST_SHAPES = window.UKRAINE_OBLAST_SHAPES || {};
   const TOP100_STREETS = window.LVIV_STREETS_DATA || [];
   const DISTRICTS_DATA = window.LVIV_DISTRICTS_DATA || [];
   const MICRODISTRICTS_DATA = window.LVIV_MICRODISTRICTS_DATA || [];
   const LANDMARKS_DATA = window.LVIV_LANDMARKS_DATA || [];
+
+  // Bilingual UI dictionary (UA / EN)
+  const I18N = {
+    uk: {
+      brandTitle: 'Знання України',
+      brandSub: 'Оберіть область і місто на карті',
+      searchPlaceholder: 'Пошук області або міста…',
+      allUkraine: '← Вся Україна',
+      mapTipDefault: 'Натисніть на будь-яку область на карті',
+      mapTipOblast: 'Оберіть місто на карті або натисніть «Почати гру»',
+      citiesLabel: 'Міста області:',
+      statusReady: '✓ Повні дані',
+      statusSoon: 'Демо-шаблон',
+      startQuiz: 'Почати гру →',
+      previewCity: 'Переглянути карту →',
+      backToMap: '← Карта',
+      modePin: 'Знайти',
+      modeChoice: '4 варіанти',
+      modeLearn: 'Вивчення',
+      btnList: 'Список',
+      btnRestart: 'Заново',
+      btnHint: '💡 Підказка',
+      btnReveal: '👁 Показати',
+      statProgress: 'Прогрес',
+      statAccuracy: 'Точність',
+      statTime: 'Час',
+      promptPin: 'Натисніть на:',
+      promptChoice: 'Вгадайте назву:',
+      promptLearn: 'Режим вивчення:',
+      demoPrefix: 'Демо-шаблон:',
+      demoHint: 'Наповнення (вулиці, райони, мікрорайони та пам’ятки) буде додано на наступному етапі',
+      zoomAll: '🗺 Все місто',
+      zoomCenter: '🏛 Центр',
+      landmarksBtn: '📍 Орієнтири',
+      labelsBtn: '🏷 Підписи',
+      satBtn: '🛰 Супутник',
+      mapBtn: '🗺 Схема',
+      oblastSuffix: 'область',
+      noResults: 'Нічого не знайдено',
+    },
+    en: {
+      brandTitle: 'Explore Ukraine',
+      brandSub: 'Select an oblast and city on the map',
+      searchPlaceholder: 'Search oblast or city…',
+      allUkraine: '← All Ukraine',
+      mapTipDefault: 'Click any oblast on the map to explore',
+      mapTipOblast: 'Click a city pin on the map or press «Start Quiz»',
+      citiesLabel: 'Cities in region:',
+      statusReady: '✓ Full dataset',
+      statusSoon: 'Demo preview',
+      startQuiz: 'Start Quiz →',
+      previewCity: 'Preview Map →',
+      backToMap: '← Map',
+      modePin: 'Locate',
+      modeChoice: '4 Choices',
+      modeLearn: 'Learn',
+      btnList: 'Directory',
+      btnRestart: 'Restart',
+      btnHint: '💡 Hint',
+      btnReveal: '👁 Reveal',
+      statProgress: 'Progress',
+      statAccuracy: 'Accuracy',
+      statTime: 'Time',
+      promptPin: 'Click on:',
+      promptChoice: 'Guess the name:',
+      promptLearn: 'Learn mode:',
+      demoPrefix: 'Demo template:',
+      demoHint: 'Full data (streets, districts, microdistricts & landmarks) will be generated next',
+      zoomAll: '🗺 Full City',
+      zoomCenter: '🏛 Center',
+      landmarksBtn: '📍 Landmarks',
+      labelsBtn: '🏷 Labels',
+      satBtn: '🛰 Satellite',
+      mapBtn: '🗺 Map',
+      oblastSuffix: 'Oblast',
+      noResults: 'No matches found',
+    },
+  };
 
   const DISTRICT_SLUGS = {
     'Галицький': 'halytskyi',
@@ -48,24 +127,25 @@
   // Hub DOM Elements
   const elHubView = document.getElementById('hub-view');
   const elQuizView = document.getElementById('quiz-view');
+  const elHubBrandTitle = document.getElementById('hub-brand-title');
+  const elHubBrandSub = document.getElementById('hub-brand-sub');
   const elBtnHubTheme = document.getElementById('btn-hub-theme');
+  const elLangBtns = document.querySelectorAll('.lang-btn');
+  const elHubSearch = document.getElementById('hub-search');
+  const elHubSearchResults = document.getElementById('hub-search-results');
+  const elBtnUaReset = document.getElementById('btn-ua-reset');
+  const elUaMapTip = document.getElementById('ua-map-tip');
   const elHubKicker = document.getElementById('hub-kicker');
   const elHubTitle = document.getElementById('hub-title');
   const elHubSubtitle = document.getElementById('hub-subtitle');
   const elHeroBgA = document.getElementById('hero-bg-a');
   const elHeroBgB = document.getElementById('hero-bg-b');
   const elHeroLandmarks = document.getElementById('hero-landmarks');
-  const elHeroCoords = document.getElementById('hero-coords');
   const elHeroStatusPill = document.getElementById('hero-status-pill');
-  const elCrumbUkraine = document.getElementById('crumb-ukraine');
-  const elCrumbSep = document.getElementById('crumb-sep');
-  const elCrumbOblast = document.getElementById('crumb-oblast');
-  const elHubToolbar = document.getElementById('hub-toolbar');
-  const elHubSearch = document.getElementById('hub-search');
-  const elFilterChips = document.querySelectorAll('.filter-chip');
-  const elRegionsGrid = document.getElementById('hub-regions-grid');
-  const elCitiesSection = document.getElementById('hub-cities-section');
-  const elCitiesGrid = document.getElementById('hub-cities-grid');
+  const elModelBadge = document.getElementById('model-badge');
+  const elCityPillsLabel = document.getElementById('city-pills-label');
+  const elCityPills = document.getElementById('city-pills');
+  const elBtnLaunchCity = document.getElementById('btn-launch-city');
   const elBtnBackHub = document.getElementById('btn-back-hub');
   const elQuizCityTitle = document.getElementById('quiz-city-title');
   const elQuizCitySub = document.getElementById('quiz-city-sub');
@@ -168,9 +248,9 @@
   // App State
   const state = {
     view: 'hub', // 'hub' | 'quiz'
+    lang: localStorage.getItem('ua_quiz_lang') || 'uk',
     selectedOblast: null,
     selectedCity: null,
-    hubRegionFilter: 'all',
     mode: 'pin', // 'pin' | 'choice' | 'learn'
     preset: 'top100',
     entityKind: 'street', // 'street' | 'district' | 'point'
@@ -1252,6 +1332,7 @@
     elIconSun.hidden = theme !== 'dark';
     updateBasemap();
     refreshAllStyles();
+    if (typeof updateUaBasemap === 'function') updateUaBasemap();
   }
 
   function applySoundUI() {
@@ -1386,11 +1467,42 @@
   });
 
   // =========================================================
-  // Dynamic Hero Backdrop + 3D Mood + Tilt Cards Engine
+  // Minimalist Map-First Ukraine Hub + Bilingual UA/EN Engine
   // =========================================================
+  function tr(key) {
+    return (I18N[state.lang] && I18N[state.lang][key]) || I18N.uk[key] || key;
+  }
+
+  function loc(obj) {
+    if (!obj) return '';
+    if (typeof obj === 'string') return obj;
+    return obj[state.lang] || obj.uk || '';
+  }
+
+  // Interactive Map of Ukraine (all 26 real administrative oblast polygons!)
+  const uaMap = L.map('ua-map', {
+    center: [48.6, 31.2],
+    zoom: 6,
+    minZoom: 5,
+    maxZoom: 12,
+    zoomControl: true,
+    attributionControl: false,
+  });
+
+  let uaTileLayer = null;
+  function updateUaBasemap() {
+    if (uaTileLayer) uaMap.removeLayer(uaTileLayer);
+    const cfg = state.theme === 'dark' ? TILE_LAYERS.dark : TILE_LAYERS.light;
+    uaTileLayer = L.tileLayer(cfg.url, { maxZoom: 14 }).addTo(uaMap);
+    uaTileLayer.bringToBack();
+  }
+
+  const uaOblastLayers = new Map();
+  const uaCityPinsGroup = L.layerGroup().addTo(uaMap);
+  let uaZoomedToOblast = false;
+
   const wikiImgCache = new Map();
   let activeBgLayer = 'a';
-  let previewedOblastId = null;
   let bgSwapToken = 0;
 
   function satelliteTileUrl(lat, lon, z = 13) {
@@ -1433,197 +1545,287 @@
     }
   }
 
-  function showcaseOblastInHero(ob, stepText = null) {
-    if (!ob) return;
-    const isSame = previewedOblastId === ob.id && !stepText;
-    previewedOblastId = ob.id;
+  function styleOblastPolygon(ob, isSelected, isHovered) {
+    const hasReady = ob.cities.some((c) => c.status === 'ready');
+    if (isSelected) {
+      return {
+        color: ob.accent,
+        weight: 3,
+        fillColor: ob.accent,
+        fillOpacity: 0.42,
+      };
+    }
+    if (isHovered) {
+      return {
+        color: ob.accent,
+        weight: 2.5,
+        fillColor: ob.accent,
+        fillOpacity: 0.30,
+      };
+    }
+    return {
+      color: hasReady ? '#10b981' : (state.theme === 'dark' ? '#475569' : '#64748b'),
+      weight: hasReady ? 2 : 1.2,
+      fillColor: hasReady ? '#10b981' : (state.theme === 'dark' ? '#1e293b' : '#cbd5e1'),
+      fillOpacity: hasReady ? 0.28 : 0.22,
+    };
+  }
 
-    // 1. Update CSS accent mood + 3D sculpture lighting
-    elHubView.style.setProperty('--hub-accent', ob.accent || '#3b82f6');
-    elHubView.style.setProperty('--hub-accent2', ob.accent2 || '#10b981');
-    if (window.hub3d && window.hub3d.setMood) {
-      window.hub3d.setMood(ob.accent || '#3b82f6', ob.accent2 || '#10b981');
+  function refreshUaOblastStyles() {
+    uaOblastLayers.forEach(({ ob, poly, isHovered }) => {
+      const isSelected = state.selectedOblast && state.selectedOblast.id === ob.id;
+      poly.setStyle(styleOblastPolygon(ob, isSelected, isHovered));
+      if (isSelected) poly.bringToFront();
+    });
+  }
+
+  function renderCityPinsOnUaMap(ob) {
+    uaCityPinsGroup.clearLayers();
+    if (!ob) return;
+    const citiesToShow = uaZoomedToOblast
+      ? ob.cities
+      : [ob.cities.find((c) => c.isCenter) || ob.cities[0]];
+    citiesToShow.forEach((city) => {
+      const isSel = state.selectedCity && state.selectedCity.id === city.id;
+      const pin = L.circleMarker(city.coords, {
+        radius: isSel ? 9 : 7,
+        color: '#ffffff',
+        weight: 2.5,
+        fillColor: city.status === 'ready' ? '#10b981' : ob.accent,
+        fillOpacity: 0.96,
+      }).addTo(uaCityPinsGroup);
+
+      pin.bindTooltip(loc(city.name), {
+        permanent: true,
+        direction: 'top',
+        offset: [0, -10],
+        className: 'point-pin-label',
+      });
+
+      pin.on('click', (e) => {
+        L.DomEvent.stopPropagation(e);
+        if (state.selectedCity && state.selectedCity.id === city.id) {
+          openCityQuiz(ob, city);
+        } else {
+          selectLocation(ob, city, false);
+        }
+      });
+    });
+  }
+
+  function selectLocation(ob, city = null, zoomMap = true) {
+    if (!ob) return;
+    const chosenCity = city || ob.cities.find((c) => c.isCenter) || ob.cities[0];
+    const changedOblast = !state.selectedOblast || state.selectedOblast.id !== ob.id;
+    state.selectedOblast = ob;
+    state.selectedCity = chosenCity;
+
+    // 1. Update dynamic theme colors & unique 3D architectural figure!
+    elHubView.style.setProperty('--hub-accent', ob.accent);
+    elHubView.style.setProperty('--hub-accent2', ob.accent2);
+    elHubView.style.setProperty('--hub-tint', ob.bgTint || '#0f172a');
+    if (window.hub3d && window.hub3d.setScene) {
+      window.hub3d.setScene(ob.model3d, ob.accent, ob.accent2);
     }
 
-    if (isSame) return;
-
-    // 2. Update typography & landmark chips
-    const hasReady = ob.cities.some((c) => c.status === 'ready');
-    elHubKicker.textContent = stepText || `Крок 1 із 2 • ${ob.badge} • Наведіть на область`;
-    elHubTitle.textContent = ob.name;
-    elHubSubtitle.textContent = ob.tagline || 'Оберіть місто для запуску інтерактивного тренажера.';
-    elHeroCoords.textContent = `📍 ${ob.center[0].toFixed(4)}° N, ${ob.center[1].toFixed(4)}° E`;
-    elHeroStatusPill.textContent = hasReady
-      ? '✓ 1291 вулиця • Повні дані'
-      : `✨ ${ob.cities.length} ${ob.cities.length === 1 ? 'місто' : 'міста'} • Демо-дизайн`;
+    // 2. Update Showcase Panel text, landmarks, city pills & CTA
+    const isReady = chosenCity && chosenCity.status === 'ready';
+    elHubKicker.textContent = loc(ob.name);
+    elHubTitle.textContent = chosenCity ? loc(chosenCity.name) : loc(ob.name);
+    elHubSubtitle.textContent = loc(ob.tagline);
+    elModelBadge.textContent = loc(ob.modelLabel);
+    elHeroStatusPill.textContent = isReady ? tr('statusReady') : tr('statusSoon');
+    elHeroStatusPill.classList.toggle('is-ready', Boolean(isReady));
+    elBtnLaunchCity.textContent = isReady ? tr('startQuiz') : tr('previewCity');
 
     elHeroLandmarks.innerHTML = (ob.landmarks || [])
-      .map((lm, idx) => `<span class="landmark-chip" style="animation-delay:${idx * 45}ms">${lm.icon} ${lm.name}</span>`)
+      .map((lm, idx) => `<span class="landmark-chip" style="animation-delay:${idx * 40}ms">${lm.icon} ${loc(lm)}</span>`)
       .join('');
 
-    // 3. Instant crisp satellite aerial backdrop + progressive live Wikimedia landmark photo crossfade
-    const myToken = ++bgSwapToken;
-    const satUrl = satelliteTileUrl(ob.center[0], ob.center[1], 13);
-    crossfadeHeroImage(satUrl);
+    elCityPillsLabel.textContent = tr('citiesLabel');
+    elCityPills.innerHTML = '';
+    ob.cities.forEach((c) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `city-pill-btn${chosenCity && c.id === chosenCity.id ? ' active' : ''}`;
+      btn.textContent = `${c.status === 'ready' ? '★ ' : ''}${loc(c.name)}`;
+      btn.addEventListener('click', () => selectLocation(ob, c, false));
+      elCityPills.appendChild(btn);
+    });
 
-    if (ob.wikiPage) {
-      fetchWikiLandmarkPhoto(ob.wikiPage).then((photoUrl) => {
-        if (!photoUrl || myToken !== bgSwapToken) return;
-        const preloader = new Image();
-        preloader.onload = () => {
-          if (myToken === bgSwapToken) crossfadeHeroImage(photoUrl);
-        };
-        preloader.src = photoUrl;
+    // 3. Dynamic image crossfade (instant satellite fallback + live Wikipedia landmark photo)
+    if (changedOblast) {
+      const myToken = ++bgSwapToken;
+      const satCoords = chosenCity ? chosenCity.coords : ob.center;
+      crossfadeHeroImage(satelliteTileUrl(satCoords[0], satCoords[1], 13));
+      if (ob.wikiPage) {
+        fetchWikiLandmarkPhoto(ob.wikiPage).then((photoUrl) => {
+          if (!photoUrl || myToken !== bgSwapToken) return;
+          const img = new Image();
+          img.onload = () => {
+            if (myToken === bgSwapToken) crossfadeHeroImage(photoUrl);
+          };
+          img.src = photoUrl;
+        });
+      }
+    }
+
+    // 4. Highlight oblast & show clickable city pins on the Ukraine map
+    refreshUaOblastStyles();
+
+    if (zoomMap) {
+      const entry = uaOblastLayers.get(ob.id);
+      if (entry) {
+        uaMap.fitBounds(entry.poly.getBounds(), { padding: [44, 44], maxZoom: 9, animate: true });
+        uaZoomedToOblast = true;
+        elBtnUaReset.hidden = false;
+        elUaMapTip.textContent = tr('mapTipOblast');
+      }
+    }
+    renderCityPinsOnUaMap(ob);
+  }
+
+  function resetUaMapView() {
+    uaZoomedToOblast = false;
+    elBtnUaReset.hidden = true;
+    elUaMapTip.textContent = tr('mapTipDefault');
+    uaMap.fitBounds([[44.2, 22.0], [52.4, 40.3]], { padding: [12, 12], animate: true });
+    if (state.selectedOblast) renderCityPinsOnUaMap(state.selectedOblast);
+  }
+
+  function initUkraineMapPolygons() {
+    UKRAINE_REGISTRY.forEach((ob) => {
+      const rings = UKRAINE_OBLAST_SHAPES[ob.id];
+      if (!rings || !rings.length) return;
+      const poly = L.polygon(rings, styleOblastPolygon(ob, false, false)).addTo(uaMap);
+      const entry = { ob, poly, isHovered: false };
+      uaOblastLayers.set(ob.id, entry);
+
+      poly.on('mouseover', () => {
+        entry.isHovered = true;
+        refreshUaOblastStyles();
+        poly.bindTooltip(loc(ob.name), {
+          sticky: true,
+          direction: 'top',
+          offset: [0, -8],
+          className: 'street-popup-tooltip',
+        }).openTooltip();
+      });
+
+      poly.on('mouseout', () => {
+        entry.isHovered = false;
+        refreshUaOblastStyles();
+        if (poly.getTooltip()) poly.unbindTooltip();
+      });
+
+      poly.on('click', () => {
+        selectLocation(ob, null, true);
+      });
+    });
+
+    // Bring Kyiv city polygon on top of Kyiv Oblast so it's always clickable!
+    const kyivEntry = uaOblastLayers.get('kyiv-city');
+    if (kyivEntry) kyivEntry.poly.bringToFront();
+
+    resetUaMapView();
+  }
+
+  // Global Search dropdown (searches both UA and EN names of oblasts & cities)
+  function renderHubSearch() {
+    const q = elHubSearch.value.trim().toLowerCase();
+    if (!q) {
+      elHubSearchResults.hidden = true;
+      elHubSearchResults.innerHTML = '';
+      return;
+    }
+
+    const hits = [];
+    UKRAINE_REGISTRY.forEach((ob) => {
+      const obMatch = ob.name.uk.toLowerCase().includes(q) || ob.name.en.toLowerCase().includes(q);
+      if (obMatch) {
+        hits.push({ type: 'oblast', ob, city: ob.cities[0], label: loc(ob.name), sub: loc(ob.cities[0].name) });
+      }
+      ob.cities.forEach((c) => {
+        if (c.name.uk.toLowerCase().includes(q) || c.name.en.toLowerCase().includes(q)) {
+          hits.push({ type: 'city', ob, city: c, label: loc(c.name), sub: loc(ob.name) });
+        }
+      });
+    });
+
+    elHubSearchResults.innerHTML = '';
+    if (!hits.length) {
+      elHubSearchResults.innerHTML = `<div class="search-res-item"><span class="search-res-sub">${tr('noResults')}</span></div>`;
+    } else {
+      hits.slice(0, 8).forEach((h) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'search-res-item';
+        btn.innerHTML = `<span>${h.city.status === 'ready' ? '★ ' : ''}${h.label}</span><span class="search-res-sub">${h.sub}</span>`;
+        btn.addEventListener('click', () => {
+          elHubSearch.value = '';
+          elHubSearchResults.hidden = true;
+          selectLocation(h.ob, h.city, true);
+        });
+        elHubSearchResults.appendChild(btn);
       });
     }
+    elHubSearchResults.hidden = false;
   }
 
-  // Real 3D Perspective Tilt + Cursor Spotlight Glare on cards
-  const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  function attach3DTilt(card) {
-    if (prefersReducedMotion) return;
-    card.addEventListener('pointermove', (e) => {
-      const rect = card.getBoundingClientRect();
-      const x = e.clientX - rect.left;
-      const y = e.clientY - rect.top;
-      const px = (x / rect.width) * 100;
-      const py = (y / rect.height) * 100;
-      const rotY = ((x / rect.width) - 0.5) * 10;
-      const rotX = -((y / rect.height) - 0.5) * 10;
-      card.style.setProperty('--mx', `${px}%`);
-      card.style.setProperty('--my', `${py}%`);
-      card.style.transform = `rotateX(${rotX.toFixed(2)}deg) rotateY(${rotY.toFixed(2)}deg) translateY(-4px)`;
+  // Apply UA / EN Language across entire site (Hub + Quiz)
+  function applyLanguage(lang) {
+    state.lang = lang === 'en' ? 'en' : 'uk';
+    localStorage.setItem('ua_quiz_lang', state.lang);
+    document.documentElement.lang = state.lang;
+
+    elLangBtns.forEach((b) => b.classList.toggle('active', b.dataset.lang === state.lang));
+
+    elHubBrandTitle.textContent = tr('brandTitle');
+    elHubBrandSub.textContent = tr('brandSub');
+    elHubSearch.placeholder = tr('searchPlaceholder');
+    elBtnUaReset.textContent = tr('allUkraine');
+    elUaMapTip.textContent = uaZoomedToOblast ? tr('mapTipOblast') : tr('mapTipDefault');
+
+    // Quiz chrome translations
+    elBtnBackHub.textContent = tr('backToMap');
+    const modeMap = { pin: 'modePin', choice: 'modeChoice', learn: 'modeLearn' };
+    elModeTabs.forEach((t) => {
+      t.textContent = tr(modeMap[t.dataset.mode]);
     });
-    card.addEventListener('pointerleave', () => {
-      card.style.transform = '';
-    });
-  }
+    const listLbl = elBtnList.querySelector('.btn-label');
+    if (listLbl) listLbl.textContent = tr('btnList');
+    elBtnRestart.textContent = tr('btnRestart');
+    elBtnHint.textContent = tr('btnHint');
+    elBtnReveal.textContent = tr('btnReveal');
+    elBtnZoomAll.textContent = tr('zoomAll');
+    elBtnZoomCenter.textContent = tr('zoomCenter');
+    elBtnLandmarks.textContent = tr('landmarksBtn');
+    elBtnToggleLabels.textContent = tr('labelsBtn');
+    const statLabels = document.querySelectorAll('.stat-label');
+    if (statLabels[0]) statLabels[0].textContent = tr('statProgress');
+    if (statLabels[1]) statLabels[1].textContent = tr('statAccuracy');
+    if (statLabels[2]) statLabels[2].textContent = tr('statTime');
+    elBtnBasemap.textContent = state.basemap === 'satellite' ? tr('mapBtn') : tr('satBtn');
 
-  // =========================================================
-  // Ukraine Hub Navigation (Oblasts -> Cities -> Quiz)
-  // =========================================================
-  function renderRegionsGrid() {
-    const q = elHubSearch.value.trim().toLowerCase();
-    const region = state.hubRegionFilter;
-
-    elCrumbUkraine.classList.add('active');
-    elCrumbSep.hidden = true;
-    elCrumbOblast.hidden = true;
-    elHubToolbar.hidden = false;
-    elRegionsGrid.hidden = false;
-    elCitiesSection.hidden = true;
-
-    const filtered = UKRAINE_REGISTRY.filter((ob) => {
-      if (region !== 'all' && !ob.badge.includes(region) && !(region === 'Центр' && ob.badge === 'Столиця')) {
-        return false;
-      }
-      if (!q) return true;
-      return (
-        ob.name.toLowerCase().includes(q) ||
-        ob.cities.some((c) => c.name.toLowerCase().includes(q)) ||
-        (ob.landmarks && ob.landmarks.some((l) => l.name.toLowerCase().includes(q)))
-      );
-    });
-
-    if (filtered.length) {
-      showcaseOblastInHero(filtered[0]);
+    if (state.selectedOblast) {
+      selectLocation(state.selectedOblast, state.selectedCity, false);
     }
-
-    elRegionsGrid.innerHTML = '';
-    filtered.forEach((ob, idx) => {
-      const hasReady = ob.cities.some((c) => c.status === 'ready');
-      const card = document.createElement('button');
-      card.type = 'button';
-      card.className = `hub-card${hasReady ? ' is-ready' : ''}`;
-      card.style.setProperty('--card-accent', ob.accent || '#3b82f6');
-      card.style.animationDelay = `${Math.min(idx, 12) * 28}ms`;
-      const centerCity = ob.cities.find((c) => c.isCenter) || ob.cities[0];
-      const miniMarks = (ob.landmarks || [])
-        .slice(0, 2)
-        .map((lm) => `<span class="mini-landmark">${lm.icon} ${lm.name}</span>`)
-        .join('');
-
-      card.innerHTML = `
-        <div class="hub-card-top">
-          <span class="hub-card-title">${ob.name}</span>
-          <span class="hub-card-region">${ob.badge}</span>
-        </div>
-        <div class="hub-card-desc">
-          Центр: <strong>${centerCity ? centerCity.name : '—'}</strong>
-        </div>
-        <div class="hub-card-landmarks">${miniMarks}</div>
-        <div class="hub-card-footer">
-          <span class="status-badge ${hasReady ? 'status-ready' : 'status-soon'}">
-            ${hasReady ? '✓ Повні дані' : 'Демо-дизайн'}
-          </span>
-          <span class="hub-card-cta">Відкрити →</span>
-        </div>
-      `;
-      attach3DTilt(card);
-      card.addEventListener('pointerenter', () => showcaseOblastInHero(ob));
-      card.addEventListener('focus', () => showcaseOblastInHero(ob));
-      card.addEventListener('click', () => openOblast(ob));
-      elRegionsGrid.appendChild(card);
-    });
+    if (state.view === 'quiz' && state.selectedCity) {
+      elQuizCityTitle.textContent = loc(state.selectedCity.name);
+      elQuizCitySub.textContent = loc(state.selectedOblast.name);
+    }
   }
 
-  function openOblast(oblast) {
-    state.selectedOblast = oblast;
-    showcaseOblastInHero(oblast, `Крок 2 із 2 • Оберіть місто (${oblast.name})`);
-    elCrumbUkraine.classList.remove('active');
-    elCrumbSep.hidden = false;
-    elCrumbOblast.hidden = false;
-    elCrumbOblast.textContent = oblast.name;
-    elHubToolbar.hidden = true;
-    elRegionsGrid.hidden = true;
-    elCitiesSection.hidden = false;
-
-    elCitiesGrid.innerHTML = '';
-    oblast.cities.forEach((city, idx) => {
-      const isReady = city.status === 'ready';
-      const card = document.createElement('button');
-      card.type = 'button';
-      card.className = `hub-card${isReady ? ' is-ready' : ''}`;
-      card.style.setProperty('--card-accent', oblast.accent || '#3b82f6');
-      card.style.animationDelay = `${idx * 45}ms`;
-      card.innerHTML = `
-        <div class="hub-card-top">
-          <span class="hub-card-title">${city.isCenter ? '★ ' : ''}${city.name}</span>
-          <span class="hub-card-region">${city.isCenter ? 'Обл. центр' : 'Місто'}</span>
-        </div>
-        <div class="hub-card-desc">${city.desc}</div>
-        <div class="hub-cats-preview">
-          <span class="cat-pill">Вулиці</span>
-          <span class="cat-pill">Райони</span>
-          <span class="cat-pill">Мікрорайони</span>
-          <span class="cat-pill">Пам’ятки</span>
-        </div>
-        <div class="hub-card-footer">
-          <span class="status-badge ${isReady ? 'status-ready' : 'status-soon'}">
-            ${isReady ? '✓ Повні дані' : 'Пустушка / демо'}
-          </span>
-          <span class="hub-card-cta">${isReady ? 'Почати гру →' : 'Переглянути →'}</span>
-        </div>
-      `;
-      attach3DTilt(card);
-      card.addEventListener('click', () => openCityQuiz(oblast, city));
-      elCitiesGrid.appendChild(card);
-    });
-  }
-
-  function openHub(keepOblast = false) {
+  function openHub() {
     stopTimer();
     clearBeaconAndFlash();
     state.view = 'hub';
     elQuizView.hidden = true;
     elHubView.hidden = false;
-    if (keepOblast && state.selectedOblast) {
-      openOblast(state.selectedOblast);
-    } else {
-      state.selectedOblast = null;
-      renderRegionsGrid();
-    }
-    window.scrollTo(0, 0);
+    setTimeout(() => {
+      uaMap.invalidateSize();
+      if (window.hub3d && window.hub3d.resize) window.hub3d.resize();
+    }, 50);
   }
 
   function openCityQuiz(oblast, city) {
@@ -1636,8 +1838,8 @@
 
     const isLviv = city.id === 'lviv';
     elQuizCityEmoji.textContent = isLviv ? '🦁' : '🏙';
-    elQuizCityTitle.textContent = `Знання: ${city.name}`;
-    elQuizCitySub.textContent = oblast.name;
+    elQuizCityTitle.textContent = loc(city.name);
+    elQuizCitySub.textContent = loc(oblast.name);
     elPreset.hidden = !isLviv;
     document.querySelector('.mode-tabs').hidden = !isLviv;
     elBtnList.hidden = !isLviv;
@@ -1666,9 +1868,9 @@
         elLearnCard.hidden = true;
         elLegendPill.hidden = true;
         elBtnToggleLabels.hidden = true;
-        elPromptPrefix.textContent = 'Демо-шаблон:';
-        elPromptTarget.textContent = `${city.name} (${oblast.name})`;
-        elPromptHint.textContent = 'Наповнення (вулиці, райони, мікрорайони та визначні місця) буде згенеровано на наступному етапі';
+        elPromptPrefix.textContent = tr('demoPrefix');
+        elPromptTarget.textContent = `${loc(city.name)} (${loc(oblast.name)})`;
+        elPromptHint.textContent = tr('demoHint');
         elPromptHint.hidden = false;
         map.setView(city.coords, city.zoom || 12, { animate: false });
       }
@@ -1679,25 +1881,29 @@
     applyTheme(state.theme === 'light' ? 'dark' : 'light');
   });
 
-  elCrumbUkraine.addEventListener('click', () => {
-    state.selectedOblast = null;
-    renderRegionsGrid();
+  elLangBtns.forEach((btn) => {
+    btn.addEventListener('click', () => applyLanguage(btn.dataset.lang));
   });
 
-  elHubSearch.addEventListener('input', renderRegionsGrid);
-
-  elFilterChips.forEach((chip) => {
-    chip.addEventListener('click', () => {
-      state.hubRegionFilter = chip.dataset.region;
-      elFilterChips.forEach((c) => c.classList.toggle('active', c === chip));
-      renderRegionsGrid();
-    });
+  elHubSearch.addEventListener('input', renderHubSearch);
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('.hub-search-wrap')) elHubSearchResults.hidden = true;
   });
 
-  elBtnBackHub.addEventListener('click', () => openHub(true));
+  elBtnUaReset.addEventListener('click', resetUaMapView);
+  elBtnLaunchCity.addEventListener('click', () => {
+    if (state.selectedOblast && state.selectedCity) {
+      openCityQuiz(state.selectedOblast, state.selectedCity);
+    }
+  });
+  elBtnBackHub.addEventListener('click', openHub);
 
-  // Boot into Ukraine Hub
+  // Boot Map-First Hub
   applySoundUI();
   applyTheme(state.theme);
-  openHub(false);
+  updateUaBasemap();
+  initUkraineMapPolygons();
+  selectLocation(UKRAINE_REGISTRY[0], UKRAINE_REGISTRY[0].cities[0], false);
+  applyLanguage(state.lang);
+  openHub();
 })();
