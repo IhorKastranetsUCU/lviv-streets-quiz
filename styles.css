@@ -772,6 +772,25 @@ body {
   animation: pulse-beacon 1.1s ease-out infinite;
 }
 
+.point-pin-label {
+  background: rgb(255 255 255 / 0.92);
+  color: #0f172a;
+  border: 1px solid rgb(15 23 42 / 0.22);
+  border-radius: 6px;
+  padding: 2px 7px;
+  font-family: "Inter", sans-serif;
+  font-size: 0.72rem;
+  font-weight: 700;
+  white-space: nowrap;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.16);
+}
+
+[data-theme="dark"] .point-pin-label {
+  background: rgb(15 23 42 / 0.9);
+  color: #f8fafc;
+  border-color: rgb(148 163 184 / 0.35);
+}
+
 /* Native <dialog> Modals (per modern-web-guidance) */
 dialog {
   padding: 0;

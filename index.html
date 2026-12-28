@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>100 вулиць Львова — Вікторина на карті в стилі Seterra</title>
-  <meta name="description" content="Інтерактивна гра-тренажер у стилі Seterra для вивчення 100 найпопулярніших вулиць Львова на реальній карті.">
+  <title>Знання Львова — Вулиці, райони, мікрорайони та місця</title>
+  <meta name="description" content="Інтерактивна гра-тренажер у стилі Seterra для вивчення Львова: усі 1291 вулиця міста, 6 районів, 40 мікрорайонів та 36 визначних місць.">
 
   <!-- Leaflet Map Library -->
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
@@ -17,6 +17,9 @@
 
   <link rel="stylesheet" href="styles.css">
   <script defer src="streets_data.js"></script>
+  <script defer src="data/districts.js"></script>
+  <script defer src="data/microdistricts.js"></script>
+  <script defer src="data/landmarks.js"></script>
   <script defer src="app.js"></script>
 </head>
 <body>
@@ -26,24 +29,34 @@
       <div class="brand">
         <span class="brand-badge" aria-hidden="true">🦁</span>
         <div class="brand-text">
-          <h1>100 вулиць Львова</h1>
+          <h1>Знання Львова</h1>
           <span class="brand-sub">Тренажер у стилі Seterra</span>
         </div>
       </div>
 
       <div class="topbar-controls">
         <div class="control-group">
-          <label for="preset-select" class="sr-only">Набір вулиць</label>
-          <select id="preset-select" class="select-control" title="Оберіть набір вулиць">
-            <option value="all" selected>Усі 100 вулиць (100)</option>
-            <option value="top25">Топ-25 головних (25)</option>
-            <option value="center">Історичний центр (29)</option>
-            <option value="Галицький">Галицький район (37)</option>
-            <option value="Франківський">Франківський район (16)</option>
-            <option value="Личаківський">Личаківський район (13)</option>
-            <option value="Шевченківський">Шевченківський район (13)</option>
-            <option value="Залізничний">Залізничний район (11)</option>
-            <option value="Сихівський">Сихівський район (10)</option>
+          <label for="preset-select" class="sr-only">Категорія</label>
+          <select id="preset-select" class="select-control" title="Оберіть тему для вивчення">
+            <optgroup label="Головні вулиці">
+              <option value="top100" selected>Топ-100 популярних вулиць</option>
+              <option value="top25">Топ-25 головних (старт)</option>
+              <option value="center">Історичний центр (29)</option>
+              <option value="streets_all">Усі вулиці Львова (1291)</option>
+            </optgroup>
+            <optgroup label="Географія та місця">
+              <option value="districts">6 районів Львова</option>
+              <option value="microdistricts">40 мікрорайонів і місцевостей</option>
+              <option value="landmarks">36 визначних місць</option>
+            </optgroup>
+            <optgroup label="Усі вулиці за районом">
+              <option value="dist_streets:Галицький">Галицький район (237)</option>
+              <option value="dist_streets:Франківський">Франківський район (160)</option>
+              <option value="dist_streets:Личаківський">Личаківський район (281)</option>
+              <option value="dist_streets:Шевченківський">Шевченківський район (328)</option>
+              <option value="dist_streets:Залізничний">Залізничний район (222)</option>
+              <option value="dist_streets:Сихівський">Сихівський район (112)</option>
+            </optgroup>
             <option value="mistakes" hidden>Робота над помилками</option>
           </select>
         </div>
@@ -245,10 +258,10 @@
   <!-- 100 Streets Directory & Export Modal -->
   <dialog id="directory-dialog" closedby="any" aria-labelledby="directory-title">
     <div class="dialog-content dialog-wide">
-      <div class="dialog-header">
+        <div class="dialog-header">
         <div>
           <span class="dialog-kicker">Довідник та експорт</span>
-          <h1 id="directory-title">100 найпопулярніших вулиць Львова</h1>
+          <h1 id="directory-title">Довідник поточного набору</h1>
         </div>
         <form method="dialog">
           <button type="submit" class="close-btn" aria-label="Закрити">×</button>
@@ -256,9 +269,9 @@
       </div>
 
       <div class="directory-toolbar">
-        <input type="search" id="directory-search" class="search-input" placeholder="Пошук вулиці або орієнтира…" aria-label="Пошук вулиці">
-        <select id="directory-district" class="select-control" aria-label="Фільтр по району">
-          <option value="all">Усі райони (100)</option>
+        <input type="search" id="directory-search" class="search-input" placeholder="Пошук назви або орієнтира…" aria-label="Пошук">
+        <select id="directory-district" class="select-control" aria-label="Фільтр">
+          <option value="all">Усі елементи</option>
           <option value="center">Історичний центр</option>
           <option value="Галицький">Галицький</option>
           <option value="Франківський">Франківський</option>
@@ -267,7 +280,7 @@
           <option value="Залізничний">Залізничний</option>
           <option value="Сихівський">Сихівський</option>
         </select>
-        <button type="button" id="btn-export-csv" class="secondary-btn" title="Завантажити координати 100 вулиць у CSV (підходить для імпорту в GeoGuessr Creator Hub / таблиць)">
+        <button type="button" id="btn-export-csv" class="secondary-btn" title="Завантажити поточний набір у CSV">
           ⬇ Експорт CSV
         </button>
       </div>
@@ -275,7 +288,7 @@
       <div class="directory-list" id="directory-list"></div>
 
       <div class="directory-note">
-        Натисніть на будь-яку вулицю в списку, щоб переглянути її на карті в режимі вивчення. У режимі «Знайти» підказки вимкнені, щоб ви могли чесно перевірити знання.
+        Натисніть на будь-який елемент у списку, щоб переглянути його на карті в режимі вивчення.
       </div>
     </div>
   </dialog>
