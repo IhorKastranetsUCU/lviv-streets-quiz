@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="uk" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>100 вулиць Львова — Вікторина на карті в стилі Seterra</title>
+  <meta name="description" content="Інтерактивна гра-тренажер у стилі Seterra для вивчення 100 найпопулярніших вулиць Львова на реальній карті.">
+
+  <!-- Leaflet Map Library -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+  <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="streets_data.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Navigation Bar -->
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-badge" aria-hidden="true">🦁</span>
+        <div class="brand-text">
+          <h1>100 вулиць Львова</h1>
+          <span class="brand-sub">Тренажер у стилі Seterra</span>
+        </div>
+      </div>
+
+      <div class="topbar-controls">
+        <div class="control-group">
+          <label for="preset-select" class="sr-only">Набір вулиць</label>
+          <select id="preset-select" class="select-control" title="Оберіть набір вулиць">
+            <option value="all" selected>Усі 100 вулиць (100)</option>
+            <option value="top25">Топ-25 головних (25)</option>
+            <option value="center">Історичний центр (29)</option>
+            <option value="Галицький">Галицький район (37)</option>
+            <option value="Франківський">Франківський район (16)</option>
+            <option value="Личаківський">Личаківський район (13)</option>
+            <option value="Шевченківський">Шевченківський район (13)</option>
+            <option value="Залізничний">Залізничний район (11)</option>
+            <option value="Сихівський">Сихівський район (10)</option>
+            <option value="mistakes" hidden>Робота над помилками</option>
+          </select>
+        </div>
+
+        <div class="mode-tabs" role="tablist" aria-label="Режим гри">
+          <button type="button" class="mode-tab active" data-mode="pin" role="tab" aria-selected="true" title="Класичний режим Seterra: показується назва вулиці, знайдіть її на карті">
+            Знайти
+          </button>
+          <button type="button" class="mode-tab" data-mode="choice" role="tab" aria-selected="false" title="Вулиця підсвічується на карті, оберіть правильну назву з 4 варіантів">
+            4 варіанти
+          </button>
+          <button type="button" class="mode-tab" data-mode="learn" role="tab" aria-selected="false" title="Режим навчання: натискайте на будь-яку вулицю, щоб вивчити її">
+            Вивчення
+          </button>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button type="button" id="btn-list" class="icon-btn" title="Список усіх 100 вулиць та експорт" aria-label="Список вулиць">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+          <span class="btn-label">Список</span>
+        </button>
+        <button type="button" id="btn-sound" class="icon-btn" title="Звукові ефекти" aria-label="Перемкнути звук" aria-pressed="true">
+          <svg id="icon-sound-on" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+          <svg id="icon-sound-off" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" hidden><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
+        </button>
+        <button type="button" id="btn-theme" class="icon-btn" title="Світла / темна тема" aria-label="Змінити тему">
+          <svg id="icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          <svg id="icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" hidden><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+        </button>
+        <button type="button" id="btn-restart" class="primary-btn" title="Почати раунд заново">
+          Заново
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Interactive Map Stage -->
+    <main class="stage">
+      <!-- Seterra HUD Banner (Prompt + Live Stats) -->
+      <section class="hud-bar" aria-live="polite">
+        <div class="hud-prompt-area" id="hud-prompt-area">
+          <span class="prompt-prefix" id="prompt-prefix">Натисніть на:</span>
+          <strong class="prompt-target" id="prompt-target">Завантаження карти…</strong>
+          <span class="prompt-hint-badge" id="prompt-hint-badge" hidden></span>
+        </div>
+
+        <div class="hud-right">
+          <div class="hud-actions" id="hud-quiz-actions">
+            <button type="button" id="btn-hint" class="subtle-btn" title="Показати район та орієнтир (не знімає бали)">
+              💡 Підказка
+            </button>
+            <button type="button" id="btn-reveal" class="subtle-btn" title="Підсвітити потрібну вулицю на карті">
+              👁 Показати
+            </button>
+          </div>
+
+          <div class="hud-stats" id="hud-stats">
+            <div class="stat-pill" title="Прогрес">
+              <span class="stat-label">Прогрес</span>
+              <span class="stat-value" id="stat-progress">0 / 100</span>
+            </div>
+            <div class="stat-pill" title="Точність (формула Seterra)">
+              <span class="stat-label">Точність</span>
+              <span class="stat-value" id="stat-accuracy">100%</span>
+            </div>
+            <div class="stat-pill" title="Час">
+              <span class="stat-label">Час</span>
+              <span class="stat-value" id="stat-timer">00:00</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Map Container -->
+      <div class="map-wrapper">
+        <div id="map" role="application" aria-label="Інтерактивна карта вулиць Львова"></div>
+
+        <!-- Multiple Choice Overlay (Choice Mode only) -->
+        <div class="choice-panel" id="choice-panel" hidden>
+          <div class="choice-header">Яка вулиця підсвічена на карті?</div>
+          <div class="choice-grid" id="choice-grid"></div>
+        </div>
+
+        <!-- Learn Info Card (Learn Mode only) -->
+        <aside class="learn-card" id="learn-card" hidden>
+          <div class="learn-card-header">
+            <div>
+              <span class="learn-district" id="learn-district">Галицький район</span>
+              <h2 class="learn-title" id="learn-title">Натисніть на будь-яку вулицю</h2>
+            </div>
+            <button type="button" id="btn-learn-close" class="close-mini" aria-label="Закрити картку">×</button>
+          </div>
+          <p class="learn-hint" id="learn-hint">У режимі вивчення ви можете наводити курсор або натискати на вулиці, щоб бачити їхні назви, райони та ключові орієнтири.</p>
+          <div class="learn-meta" id="learn-meta"></div>
+        </aside>
+
+        <!-- Quick Camera & Layer Controls -->
+        <div class="map-floating-tools">
+          <button type="button" id="btn-basemap" class="map-tool-btn" aria-pressed="false" title="Перемкнути між схемою карти та супутником">
+            🛰 Супутник
+          </button>
+          <button type="button" id="btn-zoom-all" class="map-tool-btn" title="Показати весь Львів">
+            🗺 Весь Львів
+          </button>
+          <button type="button" id="btn-zoom-center" class="map-tool-btn" title="Наблизити Історичний центр">
+            🏛 Центр
+          </button>
+          <button type="button" id="btn-landmarks" class="map-tool-btn" aria-pressed="false" title="Показати/сховати 10 головних орієнтирів міста">
+            📍 Орієнтири
+          </button>
+          <button type="button" id="btn-toggle-labels" class="map-tool-btn" aria-pressed="false" hidden title="Показати підписи вулиць у режимі вивчення">
+            🏷 Підписи
+          </button>
+        </div>
+
+        <!-- Seterra Color Legend -->
+        <div class="legend-pill" id="legend-pill" aria-label="Легенда спроб Seterra">
+          <span class="legend-item"><i class="dot dot-1"></i>1-ша</span>
+          <span class="legend-item"><i class="dot dot-2"></i>2-га</span>
+          <span class="legend-item"><i class="dot dot-3"></i>3-тя</span>
+          <span class="legend-item"><i class="dot dot-4"></i>4+</span>
+        </div>
+
+        <!-- Floating Wrong-Click Feedback Toast -->
+        <div class="feedback-toast" id="feedback-toast" role="status" aria-live="polite" hidden></div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Round Complete Modal (Native <dialog> per modern-web-guidance) -->
+  <dialog id="result-dialog" closedby="any" aria-labelledby="result-title">
+    <div class="dialog-content">
+      <div class="dialog-header">
+        <div>
+          <span class="dialog-kicker" id="result-preset-label">Топ-25 головних</span>
+          <h1 id="result-title">Раунд завершено!</h1>
+        </div>
+        <form method="dialog">
+          <button type="submit" class="close-btn" aria-label="Закрити">×</button>
+        </form>
+      </div>
+
+      <div class="result-hero">
+        <div class="score-ring">
+          <span class="score-big" id="result-score">100%</span>
+          <span class="score-sub">точність</span>
+        </div>
+        <div class="result-metrics">
+          <div class="metric-row">
+            <span>Час проходження</span>
+            <strong id="result-time">00:00</strong>
+          </div>
+          <div class="metric-row">
+            <span>Усього кліків</span>
+            <strong id="result-clicks">25</strong>
+          </div>
+          <div class="metric-row">
+            <span>Рекорд набору</span>
+            <strong id="result-best">—</strong>
+          </div>
+        </div>
+      </div>
+
+      <div class="attempt-breakdown">
+        <div class="breakdown-chip chip-1">
+          <span class="chip-count" id="count-1">0</span>
+          <span class="chip-label">З 1-ї спроби</span>
+        </div>
+        <div class="breakdown-chip chip-2">
+          <span class="chip-count" id="count-2">0</span>
+          <span class="chip-label">З 2-ї спроби</span>
+        </div>
+        <div class="breakdown-chip chip-3">
+          <span class="chip-count" id="count-3">0</span>
+          <span class="chip-label">З 3-ї спроби</span>
+        </div>
+        <div class="breakdown-chip chip-4">
+          <span class="chip-count" id="count-4">0</span>
+          <span class="chip-label">4+ / підказка</span>
+        </div>
+      </div>
+
+      <div class="missed-section" id="missed-section" hidden>
+        <h2>Вулиці для повторення</h2>
+        <ul class="missed-list" id="missed-list"></ul>
+      </div>
+
+      <div class="dialog-footer">
+        <button type="button" id="btn-practice-mistakes" class="secondary-btn" hidden>
+          Повторити помилки
+        </button>
+        <button type="button" id="btn-play-again" class="primary-btn" autofocus>
+          Грати ще раз
+        </button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- 100 Streets Directory & Export Modal -->
+  <dialog id="directory-dialog" closedby="any" aria-labelledby="directory-title">
+    <div class="dialog-content dialog-wide">
+      <div class="dialog-header">
+        <div>
+          <span class="dialog-kicker">Довідник та експорт</span>
+          <h1 id="directory-title">100 найпопулярніших вулиць Львова</h1>
+        </div>
+        <form method="dialog">
+          <button type="submit" class="close-btn" aria-label="Закрити">×</button>
+        </form>
+      </div>
+
+      <div class="directory-toolbar">
+        <input type="search" id="directory-search" class="search-input" placeholder="Пошук вулиці або орієнтира…" aria-label="Пошук вулиці">
+        <select id="directory-district" class="select-control" aria-label="Фільтр по району">
+          <option value="all">Усі райони (100)</option>
+          <option value="center">Історичний центр</option>
+          <option value="Галицький">Галицький</option>
+          <option value="Франківський">Франківський</option>
+          <option value="Личаківський">Личаківський</option>
+          <option value="Шевченківський">Шевченківський</option>
+          <option value="Залізничний">Залізничний</option>
+          <option value="Сихівський">Сихівський</option>
+        </select>
+        <button type="button" id="btn-export-csv" class="secondary-btn" title="Завантажити координати 100 вулиць у CSV (підходить для імпорту в GeoGuessr Creator Hub / таблиць)">
+          ⬇ Експорт CSV
+        </button>
+      </div>
+
+      <div class="directory-list" id="directory-list"></div>
+
+      <div class="directory-note">
+        Натисніть на будь-яку вулицю в списку, щоб переглянути її на карті в режимі вивчення. У режимі «Знайти» підказки вимкнені, щоб ви могли чесно перевірити знання.
+      </div>
+    </div>
+  </dialog>
+</body>
+</html>
